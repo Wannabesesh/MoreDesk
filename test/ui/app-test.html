@@ -98,6 +98,14 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
   lbtn && lbtn.click(); await wait(150);
   R.breakLimitSetting = (lrow && lrow.querySelectorAll('.sseg button').length === 5 && pub.settings.playLimit === 120) ? 'PASS' : 'FAIL ' + (lrow ? lrow.textContent : 'no row') + ' ' + pub.settings.playLimit;
 
+  // a switch far down the scrolled panel takes focus on click: nothing outside the panel may scroll
+  box.querySelector('.sbody').scrollTop = 9999; await wait(50);
+  const far = [...box.querySelectorAll('.stog input:not(:disabled)')].pop();
+  far.focus(); await wait(50);
+  const moved = [...document.querySelectorAll('*')].filter(e => e !== box.querySelector('.sbody') && (e.scrollTop || e.scrollLeft)).map(e => (e.id || e.className || e.tagName) + ':' + e.scrollTop);
+  R.switchFocusNoJump = document.activeElement === far && moved.length === 0 && document.scrollingElement.scrollTop === 0 ? 'PASS' : 'FAIL ' + moved.join(',');
+  far.blur(); box.querySelector('.sbody').scrollTop = 0;
+
   // water / stretch nudges: two switches under "While gaming"
   const nrow = [...box.querySelectorAll('.srow')].find(r => /играете|gaming/i.test(r.querySelector('.slabel').textContent));
   const nsw = nrow ? [...nrow.querySelectorAll('.stog input')] : [];

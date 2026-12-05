@@ -44,9 +44,10 @@
 .schip.on { color: var(--acc-ink); background: var(--acc); border-color: var(--acc); }
 
 /* toggle switch */
-.stog { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; max-width: 560px; }
+.stog { position: relative; display: flex; align-items: flex-start; gap: 12px; cursor: pointer; max-width: 560px; }
 .stog.off { cursor: default; opacity: .6; }
-.stog input { position: absolute; opacity: 0; pointer-events: none; }
+/* the real checkbox sits under its switch: focusing it on click must not scroll the widget to some far-off spot */
+.stog input { position: absolute; left: 0; top: 0; width: 38px; height: 22px; margin: 0; opacity: 0; pointer-events: none; }
 .stog .sw { flex: none; position: relative; width: 38px; height: 22px; margin-top: 1px; border-radius: 11px; background: rgba(255, 255, 255, .12); transition: background .2s; }
 .stog .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink2); transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), background .2s; }
 .stog input:checked + .sw { background: var(--acc); }
