@@ -489,7 +489,7 @@ function setupUpdates() {
     autoUpdater.on('error', e => console.warn('update check failed:', String(e?.message || e).split('\n')[0]));
     const check = () => autoUpdater.checkForUpdates().catch(() => {});
     autoUpdater.on('update-downloaded', i => broadcast('update-ready', i.version));
-    check(); setInterval(check, 6 * 3600e3);
+    check(); setInterval(check, 3600e3);   // hourly: a widget runs for days, a new release should not wait that long
   } catch (e) { console.error('updater', e); }
 }
 ipcMain.on('update-install', () => { try { require('electron-updater').autoUpdater.quitAndInstall(); } catch {} });

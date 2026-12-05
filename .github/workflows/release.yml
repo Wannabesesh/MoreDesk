@@ -1,6 +1,8 @@
 name: Release
 
-# Push a tag like v1.0.1 to build the installer and the portable exe and publish them as a release.
+# Push a tag like v1.0.2 to build the installer and the portable exe and publish them as a release.
+# electron-builder only builds here; the gh CLI uploads, and the job fails if any file is missing from the release
+# (electron-builder's own upload could fail quietly and still report success).
 on:
   push:
     tags: ['v*']
@@ -19,6 +21,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run release
+      - run: npx electron-builder --win --publish never
+      - name: Publish
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"; v="${tag#v}"
+          files=("dist/MoreDesk-Setup-$v.exe" "dist/MoreDesk-Setup-$v.exe.blockmap" "dist/MoreDesk-$v-portable.exe" "dist/latest.yml")
+          ls -l "${files[@]}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" --title "$v" --notes "MoreDesk $v" --verify-tag
+          fi
+          have="$(gh release view "$tag" --json assets -q '.assets[].name')"
+          for f in "${files[@]}"; do
+            grep -qxF "$(basename "$f")" <<< "$have" || { echo "::error::$(basename "$f") is missing from the release"; exit 1; }
+          done
