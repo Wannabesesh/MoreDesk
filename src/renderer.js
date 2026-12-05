@@ -395,7 +395,9 @@ $('modes').addEventListener('click', e => {
 });
 
 $('btnCollapse').onclick = () => setCollapsed(!state.collapsed, true);
-$('btnSettings').onclick = () => SettingsUI.toggle();
+// a collapsed widget has no room for the panel: expand it first
+function openSettings() { if (state.collapsed) setCollapsed(false, true); SettingsUI.open(); }
+$('btnSettings').onclick = () => state.collapsed ? openSettings() : SettingsUI.toggle();
 $('btnRefresh').onclick = () => { $('btnRefresh').classList.add('spin'); window.desk.refresh(true); setTimeout(() => $('btnRefresh').classList.remove('spin'), 4000); };
 $('btnFit').onclick = () => window.desk.fitWidth();
 
@@ -460,7 +462,7 @@ function applySettings(pub, first) {
   });
   window.desk.onError((key, msg) => { if (!state.cache[key]) $('status').textContent = t('app.loadError', { msg: t(msg) }); });
   window.desk.onUpdateReady(v => SettingsUI.updateReady(v));
-  window.desk.onOpenSettings?.(() => { if (state.collapsed) setCollapsed(false, true); SettingsUI.open(); });
+  window.desk.onOpenSettings?.(openSettings);
   setInterval(renderStatus, 60e3);
   if (init.settings.firstRun) SettingsUI.wizard();
 })();

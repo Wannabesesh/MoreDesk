@@ -141,6 +141,11 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
   $('btnCollapse').click(); await wait(100);
   R.collapseSkipsWizard = (box.hidden && pub.settings.firstRun === false) ? 'PASS' : 'FAIL first=' + pub.settings.firstRun;
   $('btnCollapse').click(); await wait(100);
+  // the settings button on a collapsed widget expands it and opens the panel
+  $('btnCollapse').click(); await wait(100);
+  $('btnSettings').click(); await wait(100);
+  R.settingsExpandsCollapsed = (!$('shell').classList.contains('collapsed') && !box.hidden) ? 'PASS' : 'FAIL collapsed=' + $('shell').classList.contains('collapsed') + ' hidden=' + box.hidden;
+  SettingsUI.close(); await wait(50);
 
   // update ready: dot on the settings button and a restart button in About
   subs.update('1.0.1'); await wait(100);
