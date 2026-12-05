@@ -130,8 +130,9 @@ function createWindow() {
       if (d && d.id !== cfg.display) { cfg.display = d.id; saveCfg(); broadcast('settings', publicSettings()); }
     }, 400);
   };
-  win.on('moved', saveBounds);
-  win.on('resized', saveBounds);
+  const saveUnlessFull = () => { if (!fullFrom) saveBounds(); };   // the full-screen size is never the saved spot
+  win.on('moved', saveUnlessFull);
+  win.on('resized', saveUnlessFull);
   // "Show desktop" (Win+D) and similar may hide the window; bring it back quietly.
   win.on('minimize', () => { win.restore(); win.showInactive(); sendToBottom(); });
   win.on('hide', () => setTimeout(() => { if (!win.isDestroyed()) { win.showInactive(); sendToBottom(); } }, 300));
@@ -402,7 +403,27 @@ ipcMain.on('open', (_e, url) => openUrl(url));
 ipcMain.on('prefs', (_e, p) => {
   if (p && p.prefs && typeof p.prefs === 'object') { cfg.prefs = p.prefs; saveCfg(); }
 });
+// ---------- Fill the screen: the whole widget over its monitor, taskbar included ----------
+let fullFrom = null;   // bounds to go back to while full screen
+function setFull(on) {
+  if (!win || win.isDestroyed() || !!on === !!fullFrom) return;
+  if (on) {
+    fullFrom = win.getBounds();
+    raised = true;                                    // no dropping under other windows meanwhile
+    win.setAlwaysOnTop(true, 'screen-saver');         // above the taskbar
+    win.setBounds(screen.getDisplayMatching(fullFrom).bounds);
+    win.show(); win.moveTop(); forceForeground(win);
+  } else {
+    const b = fullFrom; fullFrom = null;
+    win.setAlwaysOnTop(false);
+    win.setBounds(b);
+    raised = false; sendToBottom();
+  }
+  win.webContents.send('full', !!fullFrom);
+}
+ipcMain.on('full', (_e, on) => setFull(on));
 ipcMain.on('collapse', (_e, collapsed) => {
+  setFull(false);
   cfg.collapsed = !!collapsed;
   const nb = win.getBounds();
   if (collapsed) { cfg.bounds = { ...nb }; win.setBounds({ ...nb, height: COLLAPSED_H }); }
@@ -413,6 +434,7 @@ ipcMain.on('collapse', (_e, collapsed) => {
 ipcMain.on('reset-position', () => { cfg.bounds = defaultBounds(); win.setBounds(shown(cfg.bounds)); saveCfg(); });
 // full width of the monitor the widget is on (same margins as the default); height and vertical position stay
 ipcMain.on('fit-width', () => {
+  setFull(false);
   const b = win.getBounds(), wa = screen.getDisplayMatching(b).workArea, m = 16;
   const nb = { x: wa.x + m, y: b.y, width: wa.width - 2 * m, height: b.height };
   win.setBounds(nb); keepBounds(nb); sendToBottom();
@@ -449,7 +471,7 @@ ipcMain.handle('accent', (_e, urls) => {
 });
 let resizeSaveT;
 ipcMain.on('resize', (_e, w, h) => {
-  if (cfg.collapsed) return;
+  if (cfg.collapsed || fullFrom) return;
   const b = win.getBounds();
   win.setBounds({ x: b.x, y: b.y, width: Math.max(560, Math.round(w)), height: Math.max(300, Math.round(h)) });
   clearTimeout(resizeSaveT);
@@ -486,6 +508,7 @@ app.whenReady().then(async () => {
   // monitor plugged in/out, resolution or taskbar changed: go back to the widget's own spot when it exists
   let relayT;
   const relayout = () => {
+    setFull(false);
     settleUntil = Date.now() + 3000;
     clearTimeout(relayT);
     relayT = setTimeout(() => {

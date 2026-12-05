@@ -24,6 +24,9 @@ svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width:
   border-radius: 14px; border: 1px solid rgba(255, 255, 255, .1);
   background: rgba(9, 10, 12, var(--a));
 }
+/* full screen: no glass edge, nearly solid (there is no desktop to see through) */
+body.full .shell { border-radius: 0; border: 0; background: rgba(9, 10, 12, max(var(--a), .94)); }
+body.full #grip { display: none; }
 .shell::before { /* faint top sheen so the glass reads as an object */
   content: ""; position: absolute; inset: 0 0 auto; height: 120px; pointer-events: none;
   background: linear-gradient(180deg, rgba(255, 255, 255, .045), transparent);

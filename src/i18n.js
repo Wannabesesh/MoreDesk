@@ -13,6 +13,8 @@
 
       'top.switchMode': 'Switch mode',
       'top.fit': 'Fit to monitor width',
+      'top.full': 'Fill the screen',
+      'top.fullExit': 'Exit full screen (Esc)',
       'top.refresh': 'Refresh now',
       'top.settings': 'Settings',
       'top.collapse': 'Collapse',
@@ -228,6 +230,8 @@
 
       'top.switchMode': 'Переключить режим',
       'top.fit': 'По ширине монитора',
+      'top.full': 'Во весь экран',
+      'top.fullExit': 'Выйти из полноэкранного (Esc)',
       'top.refresh': 'Обновить сейчас',
       'top.settings': 'Настройки',
       'top.collapse': 'Свернуть',

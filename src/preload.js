@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('desk', {
   prefs: p => ipcRenderer.send('prefs', p),
   resetPosition: () => ipcRenderer.send('reset-position'),
   fitWidth: () => ipcRenderer.send('fit-width'),
+  setFull: on => ipcRenderer.send('full', !!on),
+  onFull: cb => ipcRenderer.on('full', (_e, on) => cb(on)),
   resize: (w, h) => ipcRenderer.send('resize', w, h),
   quit: () => ipcRenderer.send('quit'),
   bigClose: () => ipcRenderer.send('big-close'),

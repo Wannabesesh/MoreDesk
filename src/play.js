@@ -388,6 +388,7 @@ window.Play = (() => {
     launchEl.classList.add('on');
     setTimeout(() => window.desk.open(g.inst ? `steam://rungameid/${g.id}` : `steam://install/${g.id}`), 600);
     if (BIG) setTimeout(() => window.desk.bigClose?.(), 1400);   // big mode steps aside for the game
+    else if (document.body.classList.contains('full')) setTimeout(() => window.desk.setFull?.(false), 1400);   // so does a full-screen widget
     setTimeout(() => launchEl.classList.remove('on'), 3000);
     // drop the splash from the DOM so its endless animations stop
     setTimeout(() => { launchEl.replaceChildren(); launching = false; }, 3500);

@@ -331,7 +331,17 @@ function setOpacity(v) { document.documentElement.style.setProperty('--a', v); }
 window.setOpacity = setOpacity;
 const ICON_MIN = '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>';
 const ICON_MAX = '<svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></svg>';
+// "fill the screen": main does the window, the page only follows (main confirms through onFull)
+const ICON_FULL = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+const ICON_UNFULL = '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+function showFull(on) {
+  state.full = on;
+  document.body.classList.toggle('full', on);
+  $('btnFull').title = on ? t('top.fullExit') : t('top.full');
+  $('btnFull').innerHTML = on ? ICON_UNFULL : ICON_FULL;
+}
 function setCollapsed(v, send) {
+  if (v && state.full) { window.desk.setFull(false); }
   state.collapsed = v;
   $('shell').classList.toggle('collapsed', v);
   $('btnCollapse').title = v ? t('top.expand') : t('top.collapse');
@@ -400,6 +410,14 @@ function openSettings() { if (state.collapsed) setCollapsed(false, true); Settin
 $('btnSettings').onclick = () => state.collapsed ? openSettings() : SettingsUI.toggle();
 $('btnRefresh').onclick = () => { $('btnRefresh').classList.add('spin'); window.desk.refresh(true); setTimeout(() => $('btnRefresh').classList.remove('spin'), 4000); };
 $('btnFit').onclick = () => window.desk.fitWidth();
+$('btnFull').onclick = () => { if (state.collapsed && !state.full) setCollapsed(false, true); window.desk.setFull(!state.full); };
+window.desk.onFull?.(showFull);
+// Esc leaves full screen, unless something on top (settings, library, roulette) takes it first: capture runs before them
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !state.full) return;
+  if (!$('settings').hidden || document.querySelector('#pLib.on, #pRoll.on')) return;
+  window.desk.setFull(false);
+}, true);
 
 // resize grip (transparent windows have no native resize border)
 $('grip').addEventListener('pointerdown', e => {
@@ -429,7 +447,7 @@ function applySettings(pub, first) {
   window.I18N.setLang(s.lang);
   setOpacity(s.opacity);
   if (first) return;
-  if (prevLang !== s.lang) { applyStatic(); tickClock(); setCollapsed(state.collapsed, false); setMode(state.prefs.mode, false); Play.relang(); }
+  if (prevLang !== s.lang) { applyStatic(); tickClock(); setCollapsed(state.collapsed, false); showFull(!!state.full); setMode(state.prefs.mode, false); Play.relang(); }
   else if (prevModes !== JSON.stringify(s.modes)) setMode(state.prefs.mode, true);
   if (prevTrailers !== s.trailers) Play.reloadTrailer();
 }
@@ -443,6 +461,7 @@ function applySettings(pub, first) {
   state.prefs = { lang: 'all', rel: 'upcoming', steam: 'deals', mode: 'game', ...init.settings.prefs };
   if (!['deals', 'top', 'mine'].includes(state.prefs.steam)) state.prefs.steam = 'deals';
   setCollapsed(init.settings.collapsed, false);
+  showFull(false);
   const onSteam = st => { document.body.classList.toggle('ingame', !!st?.running); Play.setSteamState(st); };
   Play.update(state.cache.steamlib?.data);
   onSteam(init.steamState);

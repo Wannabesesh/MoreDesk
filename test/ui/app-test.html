@@ -31,7 +31,7 @@ window.desk = {
   },
   settings: async () => pub, rescanSteam: async () => pub,
   onSettings: cb => { subs.settings = cb; }, onUpdateReady: cb => { subs.update = cb; },
-  onData() {}, onError() {}, onSteamState() {}, refresh() {}, open() {}, prefs() {}, collapse() {}, resetPosition() {}, fitWidth() {},
+  onData() {}, onError() {}, onSteamState() {}, refresh() {}, open() {}, prefs() {}, collapse() {}, resetPosition() {}, fitWidth() {}, fullCalls: [], setFull(v) { this.fullCalls.push(v); subs.full && subs.full(v); }, onFull(cb) { subs.full = cb; },
   resize() {}, quit() {}, installUpdate() {}, lower() { lowers++; }, onOpenSettings(cb) { openCb = cb; }, accent: async () => null, trailer: async () => null,
 };
 
@@ -155,6 +155,24 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
   $('btnSettings').click(); await wait(100);
   R.settingsExpandsCollapsed = (!$('shell').classList.contains('collapsed') && !box.hidden) ? 'PASS' : 'FAIL collapsed=' + $('shell').classList.contains('collapsed') + ' hidden=' + box.hidden;
   SettingsUI.close(); await wait(50);
+
+  // "fill the screen": the button asks main, main confirms, the widget looks full; Esc gives it back
+  {
+    const fc = window.desk.fullCalls;
+    $('btnFull').click(); await wait(80);
+    const on = document.body.classList.contains('full') && fc.at(-1) === true && /Esc/.test($('btnFull').title);
+    // Esc while the settings panel is open closes the panel only
+    SettingsUI.open(); await wait(50);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(80);
+    const stays = document.body.classList.contains('full') && box.hidden;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(80);
+    const off = !document.body.classList.contains('full') && fc.at(-1) === false;
+    // collapsing a full-screen widget leaves full screen first
+    $('btnFull').click(); await wait(50); $('btnCollapse').click(); await wait(80);
+    const collapseExits = fc.at(-1) === false && !document.body.classList.contains('full');
+    $('btnCollapse').click(); await wait(80);
+    R.fillScreen = on && stays && off && collapseExits ? 'PASS' : 'FAIL on=' + on + ' stays=' + stays + ' off=' + off + ' collapse=' + collapseExits;
+  }
 
   // update ready: dot on the settings button and a restart button in About
   subs.update('1.0.1'); await wait(100);
