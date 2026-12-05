@@ -51,6 +51,12 @@ water and to get up and stretch, too. They only remind and never close anything.
 3. A short setup walks you through language, Steam account, store region and which monitor to use.
    That's it. Everything can be changed later in settings (the sliders icon at the top right).
 
+> [!IMPORTANT]
+> **The only official downloads are on this repository's [Releases page](../../releases).**
+> MoreDesk is open source, so anyone can repackage it, including people who add something nasty.
+> **MoreDesk never asks for your Steam login, password or Steam Guard code.** If a "MoreDesk" does,
+> it isn't this one: close it and change your Steam password.
+
 ## Using it
 
 | To | Do this |
