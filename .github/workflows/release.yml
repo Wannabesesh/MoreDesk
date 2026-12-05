@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v1.0.1 to build the installer and the portable exe and attach them to a draft release.
+# Push a tag like v1.0.1 to build the installer and the portable exe and publish them as a release.
 on:
   push:
     tags: ['v*']

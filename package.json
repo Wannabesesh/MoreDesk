@@ -76,7 +76,8 @@
       {
         "provider": "github",
         "owner": "Wannabesesh",
-        "repo": "MoreDesk"
+        "repo": "MoreDesk",
+        "releaseType": "release"
       }
     ]
   },
