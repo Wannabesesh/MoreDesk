@@ -106,12 +106,17 @@ Play.setSteamState({running:null,downloads:[]}); tdelay=0; await wait(200);
 document.querySelector('[data-act=roll]').click(); await wait(4500);
 document.querySelector('[data-act=rollplay]').click(); await wait(300); const c2=tcalls; await wait(2500);
 R.launchNoTrailer = (tcalls===c2 && !vv.getAttribute('src')) ? 'PASS':'FAIL calls '+c2+'->'+tcalls;
-// a tight row of hero buttons does not squash the main button: icon keeps its size, text is not clipped
+// the hero row at its real width, worst case seen live: "Установить" + a 280-game library.
+// No button is clipped or loses its icon, and the row does not run into the shelf.
 {
-  const hero=document.getElementById('pHero'), old=hero.style.width; hero.style.width='330px'; await wait(50);
-  const b=hero.querySelector('.pbtn'), ic=b.querySelector('svg');
-  R.mainBtnNotSquashed = (ic.getBoundingClientRect().width>=15 && b.scrollWidth<=b.clientWidth+1) ? 'PASS' : 'FAIL icon='+ic.getBoundingClientRect().width+' scroll='+b.scrollWidth+'/'+b.clientWidth;
-  hero.style.width=old;
+  const hero=document.getElementById('pHero'), acts=hero.querySelector('.acts');
+  const pb=acts.querySelector('.pbtn'), lb=acts.querySelector('[data-act=lib] b'), keep=[pb.outerHTML, lb.textContent];
+  pb.className='pbtn install'; pb.innerHTML=pb.querySelector('svg').outerHTML+'Установить'; lb.textContent='280'; await wait(50);
+  const bad=[...acts.children].filter(b=>b.scrollWidth>b.clientWidth+1 || [...b.querySelectorAll('svg')].some(i=>i.getBoundingClientRect().width<15)).map(b=>b.textContent.trim()||b.dataset.act);
+  const rowRight=Math.max(...[...acts.children].map(b=>b.getBoundingClientRect().right));
+  const sw=document.querySelector('.pshelf-wrap'), cardsLeft=sw.getBoundingClientRect().left+40;
+  R.heroRowFits = (!bad.length && rowRight<=cardsLeft-4) ? 'PASS' : 'FAIL clipped='+bad.join('|')+' right='+Math.round(rowRight)+' cards='+Math.round(cardsLeft);
+  pb.outerHTML=keep[0]; acts.querySelector('[data-act=lib] b').textContent=keep[1];
 }
 // roulette: ✕ / Esc give the main screen back as it was, "Go to game" switches to the winner
 {
