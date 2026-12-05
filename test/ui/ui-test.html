@@ -68,7 +68,7 @@ const res=document.getElementById('pRollRes').textContent, won=LIBDATA.games.fil
 const heroName=(document.querySelector('#pHero .logo')?.alt)||document.querySelector('#pHero h1')?.textContent||'';
 R.rouletteLands = (won && !won.last && document.querySelector('.preel .win')) ? 'PASS '+won.name : 'FAIL res='+res.slice(0,60);
 key('Escape'); await wait(400);
-R.rollClosesKeepsPick = (!roll.classList.contains('on') && won && (document.getElementById('pHero').innerHTML.includes('/'+won.id+'/') || document.querySelector('#pHero h1')?.textContent===won.name)) ? 'PASS':'FAIL';
+R.rollClosesKeepsPick = (!roll.classList.contains('on') && won && !document.getElementById('pHero').innerHTML.includes('/'+won.id+'/')) ? 'PASS':'FAIL';   // Esc = changed my mind: the winner is not left on the main screen
 Play.update({cols:LIBDATA.cols,games:LIBDATA.games.filter(g=>g.last)}); await wait(300);
 document.querySelector('[data-act=roll]')?.click(); await wait(500);
 R.rouletteEmpty = /Нет игр/.test(document.getElementById('pRollRes').textContent) ? 'PASS':'FAIL';
@@ -106,6 +106,25 @@ Play.setSteamState({running:null,downloads:[]}); tdelay=0; await wait(200);
 document.querySelector('[data-act=roll]').click(); await wait(4500);
 document.querySelector('[data-act=rollplay]').click(); await wait(300); const c2=tcalls; await wait(2500);
 R.launchNoTrailer = (tcalls===c2 && !vv.getAttribute('src')) ? 'PASS':'FAIL calls '+c2+'->'+tcalls;
+// roulette: ✕ / Esc give the main screen back as it was, "Go to game" switches to the winner
+{
+  const heroName = () => { const w=document.querySelector('#pHero .logo-wrap'); const i=w.querySelector('img'); return i ? LIBDATA.games.find(g=>i.src.includes('/'+g.id+'/'))?.name : w.textContent; };
+  const rollName = () => document.querySelector('#pRollRes .rr-name')?.textContent;
+  const spinOther = async before => { for (let i=0;i<8;i++){ document.querySelector('[data-act=roll],[data-act=reroll]').click(); await wait(4200); if (rollName()!==before) return true; } return false; };
+  Play.setSteamState({running:null,downloads:[]}); await wait(200);
+  const before = heroName();
+  const ok1 = await spinOther(before);
+  document.querySelector('.proll-top [data-act=rollclose]').click(); await wait(300);
+  const afterX = heroName();
+  const ok2 = await spinOther(before); const won = rollName();
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})); await wait(300);
+  const afterEsc = heroName();
+  await spinOther(before); const won2 = rollName();
+  document.querySelector('[data-act=rollgo]')?.click(); await wait(300);
+  const afterGo = heroName();
+  R.rollCancelRestores = (ok1 && ok2 && afterX===before && afterEsc===before) ? 'PASS' : 'FAIL before='+before+' x='+afterX+' esc='+afterEsc;
+  R.rollGoSwitches = (afterGo===won2 && !document.querySelector('#pRoll').classList.contains('on')) ? 'PASS' : 'FAIL go='+afterGo+' won='+won2;
+}
 // --- Steam polling during a download keeps focus and does not rebuild the shelf
 {
   const ins=LIBDATA.games.find(g=>g.inst && g.last && g.id!==first.id);

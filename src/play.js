@@ -326,13 +326,13 @@ window.Play = (() => {
   }
 
   // ---------- "What to play?" roulette ----------
-  let rollEl, reelEl, rollResEl, rsel = 0, rolling = false, rollWin = null, rollT;
+  let rollEl, reelEl, rollResEl, rsel = 0, rolling = false, rollWin = null, rollT, beforeRoll = null;
   const STEP = 166, WIN_AT = 38;
   const rollFilters = () => filterList(['never', 'inst', 'all']);
   function renderRollChips() { q('#pRollChips').innerHTML = chipsHtml(rollFilters(), rsel, 'rf'); }
   function roll() {
     closeLib(); stopVideo();
-    if (!rollEl.classList.contains('on')) { renderRollChips(); rollEl.classList.add('on'); root.classList.add('roll-open'); }
+    if (!rollEl.classList.contains('on')) { beforeRoll = { g: cur, fi }; renderRollChips(); rollEl.classList.add('on'); root.classList.add('roll-open'); }
     const pool = lib.games.filter((rollFilters()[rsel] || rollFilters()[0])[1]);
     rollWin = null; rollResEl.classList.remove('on');
     if (!pool.length) { reelEl.replaceChildren(); rollResEl.innerHTML = `<p class="pempty">${t('play.noGamesFilter')}</p>`; rollResEl.classList.add('on'); return; }
@@ -359,12 +359,15 @@ window.Play = (() => {
     showHero(g);                                   // art, accent and trailer load behind the roulette
     rollResEl.innerHTML = `<div class="rr-name">${esc(g.name)}</div><div class="meta">${pills(g)}</div>
       <div class="acts">${launchBtn(g, 'rollplay')}
-      <button class="gbtn" data-act="reroll">${DICE_ICO}${t('play.again')}</button><button class="gbtn" data-act="rollclose">${t('play.toGame')}</button></div>`;
+      <button class="gbtn" data-act="reroll">${DICE_ICO}${t('play.again')}</button><button class="gbtn" data-act="rollgo">${t('play.toGame')}</button></div>`;
     rollResEl.classList.add('on');
   }
-  function closeRoll() {
+  // keep = go on with the winner (already in the hero); otherwise the main screen comes back as it was before the roulette
+  function closeRoll(keep = false) {
     rolling = false; rollEl.classList.remove('on'); root.classList.remove('roll-open');
-    scheduleVideo();
+    const back = beforeRoll; beforeRoll = null;
+    if (!keep && back && back.g !== cur) { fi = back.fi; markFocus(); showHero(back.g); }
+    else scheduleVideo();
   }
 
   // ---------- launch ----------
@@ -373,7 +376,7 @@ window.Play = (() => {
     if (g.inst && steam.running) return;      // a game is already running (see launchBtn)
     if (needsDownload(g)) { window.desk.open('steam://nav/downloads'); return; }   // still downloading: nothing to launch
     launching = true;
-    if (rollEl && rollEl.classList.contains('on')) closeRoll();
+    if (rollEl && rollEl.classList.contains('on')) closeRoll(true);
     stopVideo();                              // after closeRoll: it schedules a trailer, which `launching` now blocks
     launchEl.innerHTML = `<div class="lin">${g.logo ? `<img src="${esc(g.logo)}">` : `<h2>${esc(g.name)}</h2>`}
       <div class="lbar"><i></i></div><p>${g.inst ? t('play.launching') : t('play.openingInstall')}</p></div>`;
@@ -441,6 +444,7 @@ window.Play = (() => {
       else if (act === 'lib') openLib(false);
       else if (act === 'roll' || act === 'reroll') roll();
       else if (act === 'rollclose') closeRoll();
+      else if (act === 'rollgo') closeRoll(true);
       else if (act === 'rollplay' && rollWin) launch(rollWin);
       else if (act === 'downloads') window.desk.open('steam://nav/downloads');
       else if (act === 'news' && /^https?:/.test(a.dataset.url || '')) window.desk.open('steam://openurl/' + a.dataset.url);   // as in GAME: inside the Steam client
