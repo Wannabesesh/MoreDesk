@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https: data: file:; media-src https: blob:; connect-src https://*.steamstatic.com; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>MoreDesk</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="play.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<div class="shell" id="shell">
+  <header class="top">
+    <div class="brand"><span class="mark"></span><div class="modes" id="modes" data-i18n-title="top.switchMode"><button data-mode="game">GAME</button><button data-mode="dev">DEV</button><button data-mode="play">PLAY</button></div><span class="desk">DESK</span></div>
+    <div class="ticker" id="ticker"><div class="ticker-track" id="tickerTrack"></div></div>
+    <div class="clock"><span id="date"></span><b id="time">--:--</b></div>
+    <div class="tools">
+      <button id="btnFit" data-i18n-title="top.fit"><svg viewBox="0 0 24 24"><path d="M4 5v14M20 5v14M8 12h8M10.5 9 7.5 12l3 3M13.5 9l3 3-3 3"/></svg></button>
+      <button id="btnRefresh" data-i18n-title="top.refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
+      <button id="btnSettings" data-i18n-title="top.settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button id="btnCollapse"></button>
+    </div>
+  </header>
+
+  <main class="body" id="body">
+    <section class="col c-hero"><article class="hero" id="hero"></article></section>
+
+    <section class="col c-news">
+      <div class="head">
+        <h2><span data-i18n="game.feed"></span> <small id="newsCount"></small></h2>
+        <nav class="tabs" data-group="lang" id="newsLangTabs">
+          <button data-tab="all" data-i18n="game.tabAll"></button><button data-tab="ru">RU</button><button data-tab="en">EN</button>
+        </nav>
+      </div>
+      <div class="scroll" id="newsList"></div>
+    </section>
+
+    <section class="col c-rel">
+      <div class="head">
+        <h2 id="c3Title"></h2>
+        <nav class="tabs" id="c3Tabs"></nav>
+      </div>
+      <div class="scroll" id="c3List"></div>
+    </section>
+
+    <section class="col c-steam">
+      <div class="head">
+        <h2 id="c4Title"></h2>
+        <nav class="tabs" id="c4Tabs"></nav>
+      </div>
+      <div class="scroll" id="c4List"></div>
+    </section>
+
+    <section class="play" id="play" hidden></section>
+    <section class="settings" id="settings" hidden></section>
+
+    <footer class="foot"><span id="status"></span><span class="grip" id="grip" data-i18n-title="foot.resize"></span></footer>
+  </main>
+</div>
+<script src="i18n.js"></script>
+<script src="ideas.js"></script>
+<script src="../node_modules/hls.js/dist/hls.light.min.js"></script>
+<script src="play.js"></script>
+<script src="settings-ui.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>

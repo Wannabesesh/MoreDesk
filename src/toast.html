@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+<title>MoreDesk</title>
+<link rel="stylesheet" href="toast.css">
+</head>
+<body>
+  <!-- the break reminder shown over a game; filled from the query string by toast.js -->
+  <div class="toast" id="toast">
+    <div class="ico" aria-hidden="true"></div>
+    <div class="txt">
+      <div class="ttl" id="ttl"></div>
+      <div class="body" id="body"></div>
+      <div class="foot" id="foot"></div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+  <script src="toast.js"></script>
+</body>
+</html>

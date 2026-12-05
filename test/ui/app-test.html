@@ -1,0 +1,146 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{width:1888px;height:508px}</style></head>
+<body><pre id="out"></pre>
+<script src="demo.js"></script>
+<script>
+// Whole-app harness: the real index.html markup and scripts, with window.desk replaced by an in-page fake of main.js.
+const ROOT = '../../src/';
+const R = {}, calls = [], subs = {}; let lowers = 0, openCb = null;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const cyr = s => /[А-Яа-яЁё]/.test(s || '');
+
+let pub = {
+  settings: { lang: 'en', modes: { game: true, dev: true, play: true }, mode: 'game', opacity: .62, autostart: true, display: null,
+    bounds: null, collapsed: false, hotkey: 'win+g', steam: { accountId: null, cc: 'us', l: 'english' }, adultTrailers: false, playLimit: 0, nudges: { water: false, stretch: false },
+    sources: {}, prefs: {}, firstRun: true },
+  steam: { path: 'C:/Program Files (x86)/Steam', users: [{ accountId: 1, name: 'demo', persona: 'Demo' }], account: 1 },
+  feeds: { game: [{ id: 'pcg', name: 'PC Gamer', lang: 'en' }, { id: 'sg', name: 'StopGame', lang: 'ru' }], dev: [{ id: 'hn', name: 'Hacker News', lang: 'any' }] },
+  displays: [{ id: 1, n: 1, w: 1920, h: 1080, primary: true, active: false }, { id: 2, n: 2, w: 1920, h: 1080, primary: false, active: true }],
+  hotkeyActive: 'win+g', version: '1.0.0', packaged: false,
+};
+const g0 = LIBDATA.games;
+const news = { items: g0.slice(0, 8).map((g, k) => ({ title: `${g.name} gets a big update`, link: `https://example.com/${k}`, date: Date.now() - k * 3600e3,
+  srcName: k % 2 ? 'StopGame' : 'PC Gamer', lang: k % 2 && !location.search.includes('newslang=en') ? 'ru' : 'en', img: g.header, desc: 'Patch notes and more.' })), feeds: [] };
+window.desk = {
+  init: async () => ({ cache: { steamlib: { at: Date.now(), data: LIBDATA }, news: { at: Date.now(), data: news } }, steamState: { running: null, downloads: [] }, ...pub }),
+  setSettings: async patch => {
+    calls.push(patch);
+    const s = pub.settings;
+    pub = { ...pub, settings: { ...s, ...patch, steam: { ...s.steam, ...(patch.steam || {}) }, modes: { ...s.modes, ...(patch.modes || {}) } } };
+    subs.settings && subs.settings(pub);
+    return pub;
+  },
+  settings: async () => pub, rescanSteam: async () => pub,
+  onSettings: cb => { subs.settings = cb; }, onUpdateReady: cb => { subs.update = cb; },
+  onData() {}, onError() {}, onSteamState() {}, refresh() {}, open() {}, prefs() {}, collapse() {}, resetPosition() {}, fitWidth() {},
+  resize() {}, quit() {}, installUpdate() {}, lower() { lowers++; }, onOpenSettings(cb) { openCb = cb; }, accent: async () => null, trailer: async () => null,
+};
+
+// mount index.html: styles, body markup, then its scripts in order
+const x = new XMLHttpRequest(); x.open('GET', ROOT + 'index.html', false); x.send();
+const doc = new DOMParser().parseFromString(x.responseText, 'text/html');
+for (const l of doc.querySelectorAll('link[rel=stylesheet]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: ROOT + l.getAttribute('href') }));
+const scripts = [...doc.querySelectorAll('script')].map(s => s.getAttribute('src'));
+doc.querySelectorAll('script').forEach(s => s.remove());
+document.body.insertAdjacentHTML('afterbegin', doc.body.innerHTML);
+const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = ROOT + src; s.onload = ok; s.onerror = () => no(src); document.body.append(s); });
+const errors = []; window.addEventListener('error', e => errors.push(e.message));
+
+(async () => {
+  for (const s of scripts) await load(s);
+  await wait(800);
+  const box = document.getElementById('settings'), $ = id => document.getElementById(id);
+  const btn = txt => [...box.querySelectorAll('button')].find(b => b.textContent.trim() === txt);
+  // ?shot=<tab index>|wizard|game|dev|play&lang=ru&demo : stop in that state for a screenshot (README, design review)
+  const q = new URLSearchParams(location.search), shot = q.get('shot');
+  if (shot) {
+    document.getElementById('out').remove();
+    document.documentElement.style.background = '#16181d';   // stand-in for a dark wallpaper under the glass
+    if (q.get('lang')) await window.desk.setSettings({ lang: q.get('lang') });
+    if (shot === 'wizard') return;
+    await window.desk.setSettings({ firstRun: false }); SettingsUI.close();
+    // &demo: reminders switched on, so the README shows what they look like
+    if (q.has('demo')) await window.desk.setSettings({ playLimit: 120, nudges: { water: true, stretch: true } });
+    if (/^\d$/.test(shot)) { $('btnSettings').click(); await wait(100); box.querySelectorAll('.snav > button:not(.sclose)')[+shot].click(); }
+    else document.querySelector(`#modes [data-mode=${shot}]`).click();
+    return;
+  }
+
+  // first run opens the wizard, in English
+  R.wizardShown = (!box.hidden && box.classList.contains('wizard') && box.querySelector('h2') && !cyr(box.querySelector('h2').textContent)) ? 'PASS' : 'FAIL';
+
+  // language switch from the wizard: everything goes Russian at once
+  btn('Русский').click(); await wait(300);
+  R.langSwitch = (pub.settings.lang === 'ru' && pub.settings.steam.l === 'russian' && cyr(box.querySelector('h2').textContent)
+    && cyr($('status').textContent) && cyr($('c3Title').textContent) && document.documentElement.lang === 'ru') ? 'PASS'
+    : 'FAIL ' + [pub.settings.lang, $('status').textContent, $('c3Title').textContent].join(' | ');
+
+  // walk the wizard to the end
+  const steps = box.querySelectorAll('.sdots i').length;
+  for (let i = 0; i < steps; i++) { box.querySelector('.sfoot .sbtn.acc').click(); await wait(150); }
+  R.wizardFlow = (steps === 5 && box.hidden && pub.settings.firstRun === false && lowers === 1) ? 'PASS' : 'FAIL steps=' + steps + ' hidden=' + box.hidden + ' lowers=' + lowers;
+
+  // settings panel: every tab renders; source defaults follow the UI language
+  $('btnSettings').click(); await wait(200);
+  const tabs = [...box.querySelectorAll('.snav > button:not(.sclose)')];
+  let ok = tabs.length === 4;
+  for (const t of tabs) { t.click(); await wait(100); ok = ok && box.querySelector('.sbody').children.length > 0; }
+  R.settingsTabs = ok && !errors.length ? 'PASS' : 'FAIL tabs=' + tabs.length + ' ' + errors.join(';');
+  tabs[2].click(); await wait(100);
+  const chk = name => [...box.querySelectorAll('.sfeeds label')].find(l => l.textContent.includes(name))?.querySelector('input').checked;
+  R.sourceDefaults = (chk('StopGame') === true && chk('PC Gamer') === false && chk('Hacker News') === true) ? 'PASS' : 'FAIL';
+  [...box.querySelectorAll('.sfeeds label')].find(l => l.textContent.includes('PC Gamer')).querySelector('input').click(); await wait(100);
+  R.sourceToggle = pub.settings.sources.pcg === true ? 'PASS' : 'FAIL ' + JSON.stringify(pub.settings.sources);
+
+  // break reminder: picked in General, saved as minutes
+  tabs[0].click(); await wait(100);
+  const lrow = [...box.querySelectorAll('.srow')].find(r => /перерыв|break/i.test(r.querySelector('.slabel').textContent));
+  const lbtn = lrow && [...lrow.querySelectorAll('.sseg button')].find(b => /^2\s/.test(b.textContent));
+  lbtn && lbtn.click(); await wait(150);
+  R.breakLimitSetting = (lrow && lrow.querySelectorAll('.sseg button').length === 5 && pub.settings.playLimit === 120) ? 'PASS' : 'FAIL ' + (lrow ? lrow.textContent : 'no row') + ' ' + pub.settings.playLimit;
+
+  // water / stretch nudges: two switches under "While gaming"
+  const nrow = [...box.querySelectorAll('.srow')].find(r => /играете|gaming/i.test(r.querySelector('.slabel').textContent));
+  const nsw = nrow ? [...nrow.querySelectorAll('.stog input')] : [];
+  nsw[1] && nsw[1].click(); await wait(150);
+  R.nudgeSettings = (nsw.length === 2 && pub.settings.nudges.stretch === true && pub.settings.nudges.water === false) ? 'PASS' : 'FAIL ' + nsw.length + ' ' + JSON.stringify(pub.settings.nudges);
+
+  // Esc closes the panel
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(100);
+  R.escCloses = box.hidden ? 'PASS' : 'FAIL';
+
+  // a mode switched off disappears from the header, and the last one cannot be switched off
+  await window.desk.setSettings({ modes: { dev: false } }); await wait(200);
+  const devBtn = document.querySelector('#modes [data-mode=dev]');
+  R.modeHidden = devBtn.hidden ? 'PASS' : 'FAIL';
+  await window.desk.setSettings({ modes: { dev: true } }); await wait(200);
+
+  // back to English
+  await window.desk.setSettings({ lang: 'en' }); await wait(300);
+  R.langBack = (!cyr($('status').textContent) && !cyr($('c3Title').textContent) && !cyr(document.querySelector('.c-news h2').textContent)) ? 'PASS' : 'FAIL ' + $('status').textContent;
+
+  // PLAY without Steam: a clear message instead of an empty screen
+  document.querySelector('#modes [data-mode=play]').click(); await wait(500);
+  Play.update({ cols: [], games: [] }); await wait(300);
+  R.noSteamEmpty = (/Steam/.test($('pHero').textContent) && $('pHero').querySelector('.pnosteam')) ? 'PASS' : 'FAIL ' + $('pHero').textContent.slice(0, 80);
+
+  // launching MoreDesk again brings the settings up (that's how a lost widget is found and quit)
+  SettingsUI.close(); await wait(50);
+  openCb(); await wait(100);
+  R.secondLaunchOpensSettings = (!box.hidden && !box.classList.contains('wizard')) ? 'PASS' : 'FAIL';
+  SettingsUI.close(); await wait(50);
+  // closing the setup by collapsing counts as skipping it, so it doesn't come back next launch
+  await window.desk.setSettings({ firstRun: true }); SettingsUI.wizard(); await wait(100);
+  $('btnCollapse').click(); await wait(100);
+  R.collapseSkipsWizard = (box.hidden && pub.settings.firstRun === false) ? 'PASS' : 'FAIL first=' + pub.settings.firstRun;
+  $('btnCollapse').click(); await wait(100);
+
+  // update ready: dot on the settings button and a restart button in About
+  subs.update('1.0.1'); await wait(100);
+  $('btnSettings').click(); await wait(100);
+  box.querySelectorAll('.snav > button:not(.sclose)')[3].click(); await wait(100);
+  R.updateReady = ($('btnSettings').classList.contains('has-dot') && /1\.0\.1/.test(box.textContent)) ? 'PASS' : 'FAIL';
+
+  R.noErrors = errors.length ? 'FAIL ' + errors.join(';') : 'PASS';
+  document.getElementById('out').textContent = 'RESULT ' + JSON.stringify(R);
+})().catch(e => { document.getElementById('out').textContent = 'RESULT ' + JSON.stringify({ crash: 'FAIL ' + e }); });
+</script></body></html>

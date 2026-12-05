@@ -1,0 +1,39 @@
+/* Reminder over a game (break, water, stretch): same glass and lime accent as the widget */
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+body { display: flex; align-items: flex-start; justify-content: center; padding: 14px; box-sizing: border-box;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #f1f1ec; }
+
+.toast {
+  --acc: #c8ff3e;
+  position: relative; display: flex; gap: 16px; align-items: center; width: 100%;
+  padding: 16px 20px 18px; box-sizing: border-box; overflow: hidden;
+  background: rgba(14, 15, 18, .9); border: 1px solid rgba(255, 255, 255, .09); border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
+  opacity: 0; transform: translateY(-14px) scale(.98);
+  transition: opacity .4s ease, transform .45s cubic-bezier(.2, .9, .25, 1.15);
+}
+.toast.in { opacity: 1; transform: none; }
+.toast.warn { --acc: #ffc44d; }
+.toast.water { --acc: #4fe0ff; }
+.toast.stretch { --acc: #ff8a5c; }
+
+/* hourglass mark in the accent colour */
+.ico { flex: none; width: 42px; height: 42px; border-radius: 11px; background: color-mix(in srgb, var(--acc) 16%, transparent);
+  display: grid; place-items: center; }
+.ico::before { content: ""; width: 16px; height: 22px; background: var(--acc);
+  clip-path: polygon(0 0, 100% 0, 100% 12%, 62% 50%, 100% 88%, 100% 100%, 0 100%, 0 88%, 38% 50%, 0 12%); }
+/* water: a drop; stretch: two chevrons up ("stand up") */
+.water .ico::before { width: 15px; height: 15px; margin-top: 4px; clip-path: none; border-radius: 0 50% 50% 50%; transform: rotate(45deg); }
+.stretch .ico::before { width: 20px; height: 20px;
+  clip-path: polygon(50% 0, 100% 40%, 82% 52%, 50% 26%, 18% 52%, 0 40%, 50% 0, 50% 0,
+    50% 48%, 100% 88%, 82% 100%, 50% 74%, 18% 100%, 0 88%, 50% 48%); }
+
+.txt { min-width: 0; }
+.ttl { font: 600 11px/1 "Bahnschrift", "Segoe UI", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+.body { margin-top: 7px; font-size: 16px; line-height: 1.35; font-weight: 600; }
+.foot { margin-top: 6px; font-size: 12px; color: rgba(241, 241, 236, .55); }
+.foot:empty { display: none; }
+
+.bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255, 255, 255, .06); }
+.bar i { display: block; height: 100%; background: var(--acc); transform-origin: left; animation: drain linear forwards; }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }

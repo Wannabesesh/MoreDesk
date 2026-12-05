@@ -1,0 +1,154 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../src/style.css"><link rel="stylesheet" href="../../src/play.css">
+<style>html,body{width:1888px;height:508px}</style></head>
+<body class="play"><div class="shell" id="shell"><header class="top"><button id="btnX">x</button><div class="pop" id="settings" hidden><input type="range" id="rng"></div></header>
+<main class="body" id="body"><section class="play" id="play" hidden></section><footer class="foot"></footer></main></div>
+<pre id="out"></pre>
+<script>let opens=[];window.desk={open:u=>opens.push(u)};</script><script src="demo.js"></script><script src="../../src/i18n.js"></script><script>I18N.setLang("ru");</script><script src="../../src/play.js"></script>
+<script>
+const stopAll=()=>{const f=document.querySelector('.pcard.f'); if(f) f.click();};
+const R={}, wait=ms=>new Promise(r=>setTimeout(r,ms)), key=(k,o={},t=document.body)=>t.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,...o}));
+(async()=>{
+Play.update(LIBDATA); Play.show(); await wait(400);
+// 1: held Enter + double click
+key('Enter'); for(let i=0;i<5;i++) key('Enter',{repeat:true}); document.querySelector('[data-act=launch]').click(); document.querySelector('[data-act=launch]').click();
+await wait(900); R.multiLaunch = opens.length===1 ? 'PASS' : 'FAIL opens='+opens.length;
+await wait(3000); R.splashEmptied = document.getElementById('pLaunch').children.length===0 ? 'PASS':'FAIL';
+// 5: hover then click
+opens=[]; const cards=document.querySelectorAll('.pcard'); cards[2].dispatchEvent(new MouseEvent('mouseenter')); await wait(700); cards[2].click(); await wait(900);
+R.hoverClick = opens.length===0 && cards[2].classList.contains('f') ? 'PASS':'FAIL opens='+opens.length;
+cards[2].click(); await wait(900); R.clickFocusedLaunches = opens.length===1 ? 'PASS':'FAIL opens='+opens.length;
+await wait(3000);
+// 7: Enter on focused header button / range
+opens=[]; const b=document.getElementById('btnX'); b.focus(); key('Enter',{},b); key('ArrowRight',{},document.getElementById('rng')); await wait(900);
+R.enterOnButton = opens.length===0 ? 'PASS':'FAIL opens='+opens.length;
+// 4: update while hidden keeps track position
+for(let i=0;i<8;i++){ key('ArrowRight'); await wait(200); } await wait(500);
+Play.hide(); const d=JSON.parse(JSON.stringify(LIBDATA)); d.games.forEach(g=>{if(g.last) g.last+=1}); Play.update(d); Play.show(); await wait(800);
+R.hiddenUpdate = /translateX\(-\d/.test(document.getElementById('pTrack').style.transform) ? 'PASS':'FAIL '+document.getElementById('pTrack').style.transform;
+// 9: search debounce
+document.querySelector('[data-act=lib]').click(); await wait(300); let n=0; new MutationObserver(()=>n++).observe(document.getElementById('pGrid'),{childList:true});
+const s=document.getElementById('pSearch'); for(const v of ['a','at','ato']){ s.value=v; s.dispatchEvent(new Event('input')); await wait(40); }
+await wait(600); R.searchDebounce = n<=2 ? 'PASS':'FAIL rebuilds='+n;
+// 8: no infinite shine
+R.shineFinite = getComputedStyle(document.querySelector('.pbtn'),'::after').animationIterationCount!=='infinite' ? 'PASS':'FAIL';
+// now playing and downloads
+document.querySelector('[data-act=close]')?.click(); await wait(300);
+let trCalls=0; window.desk.trailer=async()=>{trCalls++;return null;};
+const first=LIBDATA.games.filter(g=>g.last).sort((a,b)=>b.last-a.last)[0];
+Play.setSteamState({running:{id:first.id,since:Date.now()-72*60e3},downloads:[]}); await wait(200);
+document.documentElement.dispatchEvent(new MouseEvent('mouseenter')); await wait(2500);
+const now=document.getElementById('pNow');
+Play.setSteamState({running:{id:first.id,since:Date.now()-72*60e3},downloads:[],timer:{leftMin:48}}); await wait(100);
+R.timeLeftShown = /осталось 48 мин/.test(now.textContent) ? 'PASS' : 'FAIL '+now.textContent;
+Play.setSteamState({running:{id:first.id,since:Date.now()-72*60e3},downloads:[],timer:{leftMin:0}}); await wait(100);
+R.breakTimeShown = /пора на перерыв/.test(now.textContent) && now.querySelector('.pleft.up') ? 'PASS' : 'FAIL '+now.textContent;
+Play.setSteamState({running:{id:first.id,since:Date.now()-72*60e3},downloads:[]}); await wait(100);
+R.ingameNoVideo = trCalls===0 && now.classList.contains('on') && /1 ч 12 мин/.test(now.textContent) && document.querySelector('.pcard.run[data-id="'+first.id+'"]') ? 'PASS' : 'FAIL calls='+trCalls+' now='+now.textContent;
+const dlg=LIBDATA.games.find(g=>!g.last);
+Play.setSteamState({running:null,downloads:[{id:dlg.id,name:dlg.name,pct:43,phase:'download'}]}); await wait(300);
+const c0=document.querySelector('#pTrack .pcard');
+R.downloadBar = (+c0.dataset.id===dlg.id && c0.querySelector('.pbar')?.style.getPropertyValue('--p')==='43%' && !now.classList.contains('on')) ? 'PASS':'FAIL first='+c0.dataset.id;
+document.querySelector('#pTrack .pcard').click(); await wait(300);
+R.downloadHero = /Загрузка 43 %/.test(document.getElementById('pHero').textContent) ? 'PASS':'FAIL';
+// patches
+Play.setSteamState({running:null,downloads:[]}); await wait(200);
+const pg=LIBDATA.games.filter(g=>g.last).sort((a,b)=>b.last-a.last)[1];
+Play.setNews([{gameId:pg.id,title:'Version 3.4 Update',url:'https://example.com/n',date:Date.now()-3*864e5,patch:true},
+              {gameId:first.id,title:'Old patch',url:'https://example.com/o',date:Date.now()-40*864e5,patch:true}]); await wait(200);
+R.patchBadge = (document.querySelector('.pcard[data-id="'+pg.id+'"] .ppatch') && !document.querySelector('.pcard[data-id="'+first.id+'"] .ppatch')) ? 'PASS':'FAIL';
+document.querySelector('.pcard[data-id="'+pg.id+'"]').click(); await wait(300); opens=[];
+const upd=document.querySelector('.pupd'); upd?.click(); await wait(100);
+R.patchLine = (upd && /Version 3.4 Update/.test(upd.textContent) && /3 дн/.test(upd.textContent) && opens[0]==='steam://openurl/https://example.com/n') ? 'PASS':'FAIL '+(upd&&upd.textContent);
+// roulette
+document.querySelector('[data-act=roll]').click(); await wait(300);
+const roll=document.getElementById('pRoll');
+R.rollOpens = roll.classList.contains('on') ? 'PASS':'FAIL';
+await wait(4800);
+const res=document.getElementById('pRollRes').textContent, won=LIBDATA.games.filter(g=>res.includes(g.name)).sort((a,b)=>b.name.length-a.name.length)[0];   // "BioShock" is inside "BioShock Infinite"
+const heroName=(document.querySelector('#pHero .logo')?.alt)||document.querySelector('#pHero h1')?.textContent||'';
+R.rouletteLands = (won && !won.last && document.querySelector('.preel .win')) ? 'PASS '+won.name : 'FAIL res='+res.slice(0,60);
+key('Escape'); await wait(400);
+R.rollClosesKeepsPick = (!roll.classList.contains('on') && won && (document.getElementById('pHero').innerHTML.includes('/'+won.id+'/') || document.querySelector('#pHero h1')?.textContent===won.name)) ? 'PASS':'FAIL';
+Play.update({cols:LIBDATA.cols,games:LIBDATA.games.filter(g=>g.last)}); await wait(300);
+document.querySelector('[data-act=roll]')?.click(); await wait(500);
+R.rouletteEmpty = /Нет игр/.test(document.getElementById('pRollRes').textContent) ? 'PASS':'FAIL';
+// --- updating an installed game vs downloading a new one
+key('Escape'); await wait(300);
+Play.update(LIBDATA); await wait(300);
+const inst=LIBDATA.games.find(g=>g.inst && g.last), fresh=LIBDATA.games.find(g=>!g.inst);
+Play.setSteamState({running:null,downloads:[{id:inst.id,name:inst.name,flags:1030,pct:50,phase:'download'}]}); await wait(300);
+document.querySelector('.pcard[data-id="'+inst.id+'"]').click(); await wait(300); opens=[];
+const hb=document.querySelector('#pHero [data-act=launch]');
+key('Enter'); await wait(900);
+R.updatingKeepsPlay = (hb && /Играть/.test(hb.textContent) && /Обновление 50 %/.test(document.getElementById('pHero').textContent) && /rungameid/.test(opens[0]||'')) ? 'PASS':'FAIL '+opens[0];
+await wait(3000);
+Play.setSteamState({running:null,downloads:[{id:fresh.id,name:fresh.name,flags:1026,pct:10,phase:'download'}]}); await wait(300);
+document.querySelector('.pcard[data-id="'+fresh.id+'"]').click(); await wait(300); opens=[];
+key('Enter'); await wait(900);
+R.downloadingEnterOpensDownloads = (document.querySelector('#pHero [data-act=downloads]') && opens[0]==='steam://nav/downloads') ? 'PASS':'FAIL '+opens[0];
+await wait(3000);
+Play.setSteamState({running:null,downloads:[]}); await wait(300);
+// --- trailers
+let tcalls=0, tdelay=0; window.desk.trailer=async()=>{tcalls++; await wait(tdelay); return {url:'https://example.invalid/t.mp4',kind:'file'};};
+const vv=document.querySelector('.pvid');
+document.documentElement.dispatchEvent(new MouseEvent('mouseenter')); await wait(1600);
+const started = vv.getAttribute('src');
+Object.defineProperty(document,'hidden',{configurable:true,get:()=>true}); document.dispatchEvent(new Event('visibilitychange')); await wait(1600);
+const c1=tcalls; Play.setSteamState({running:null,downloads:[]}); await wait(1600);
+R.hiddenStopsVideo = (started && !vv.getAttribute('src') && tcalls===c1) ? 'PASS':'FAIL started='+!!started+' src='+vv.getAttribute('src')+' calls='+c1+'->'+tcalls;
+Object.defineProperty(document,'hidden',{configurable:true,get:()=>false}); document.dispatchEvent(new Event('visibilitychange'));
+document.documentElement.dispatchEvent(new MouseEvent('mouseenter'));
+// race: a trailer request is in flight when a game starts
+tdelay=1500; stopAll(); await wait(1400); Play.setSteamState({running:{id:first.id,since:Date.now()},downloads:[]}); await wait(2000);
+R.raceNoVideoInGame = !vv.getAttribute('src') ? 'PASS':'FAIL';
+Play.setSteamState({running:null,downloads:[]}); tdelay=0; await wait(200);
+// launching from the roulette does not resume the trailer
+document.querySelector('[data-act=roll]').click(); await wait(4500);
+document.querySelector('[data-act=rollplay]').click(); await wait(300); const c2=tcalls; await wait(2500);
+R.launchNoTrailer = (tcalls===c2 && !vv.getAttribute('src')) ? 'PASS':'FAIL calls '+c2+'->'+tcalls;
+// --- Steam polling during a download keeps focus and does not rebuild the shelf
+{
+  const ins=LIBDATA.games.find(g=>g.inst && g.last && g.id!==first.id);
+  const st=p=>({running:null,downloads:[{id:ins.id,name:ins.name,flags:1030,pct:p,phase:'download'}]});
+  Play.setSteamState(st(10)); await wait(300);
+  document.querySelector('.pcard[data-id="'+ins.id+'"]').click(); await wait(300);
+  const btn=document.querySelector('#pHero [data-act=launch]'); btn.focus();
+  const card=document.querySelector('.pcard[data-id="'+ins.id+'"]');
+  Play.setSteamState(st(20)); await wait(200); Play.setSteamState(st(30)); await wait(200);
+  R.heroKeepsFocusOnPoll = (document.activeElement===btn && btn.isConnected) ? 'PASS':'FAIL';
+  R.noRelayoutOnProgress = (card.isConnected && card===document.querySelector('.pcard[data-id="'+ins.id+'"]') && /30 %/.test(document.getElementById('pHero').textContent)) ? 'PASS':'FAIL';
+  btn.blur(); Play.setSteamState({running:null,downloads:[]}); await wait(300);
+  // another game starts downloading: the shelf changes, the current hero is not redrawn
+  const curEl=document.querySelector('.pcard.f'), curId=curEl && curEl.dataset.id, heroNode=document.querySelector('#pHero .logo-wrap');
+  const other=LIBDATA.games.find(g=>!g.inst && String(g.id)!==curId);
+  Play.setSteamState({running:null,downloads:[{id:other.id,name:other.name,flags:1026,pct:5,phase:'download'}]}); await wait(300);
+  const nowF=document.querySelector('.pcard.f');
+  R.heroStableOnDownloadStart = (heroNode.isConnected && nowF && nowF.dataset.id===curId && document.querySelector('.pcard[data-id="'+other.id+'"]')) ? 'PASS':'FAIL';
+  Play.setSteamState({running:null,downloads:[]}); await wait(300);
+}
+// a game is running: no second launch from the hero button, Enter, a card click or the roulette
+{
+  key('Escape'); await wait(300);
+  const runG=LIBDATA.games.find(g=>g.inst && g.last), other=LIBDATA.games.find(g=>g.inst && g.last && g.id!==runG.id);
+  Play.setSteamState({running:{id:runG.id,since:Date.now()},downloads:[]}); await wait(300);
+  document.querySelector('.pcard[data-id="'+runG.id+'"]').click(); await wait(300); opens=[];
+  const b1=document.querySelector('#pHero [data-act=launch]');
+  b1?.click(); key('Enter'); document.querySelector('.pcard[data-id="'+runG.id+'"]').click(); await wait(900);
+  R.noLaunchWhileRunning = (b1 && b1.disabled && /В игре/.test(b1.textContent) && opens.length===0) ? 'PASS':'FAIL '+(b1&&b1.outerHTML.slice(0,90))+' opens='+opens.join();
+  document.querySelector('.pcard[data-id="'+other.id+'"]').click(); await wait(300); opens=[];
+  const b2=document.querySelector('#pHero [data-act=launch]');
+  b2?.click(); key('Enter'); await wait(900);
+  R.noOtherLaunchWhileRunning = (b2 && b2.disabled && /Уже идёт игра/.test(b2.textContent) && opens.length===0) ? 'PASS':'FAIL '+(b2&&b2.textContent)+' opens='+opens.join();
+  Play.setSteamState({running:null,downloads:[]}); await wait(300);
+  R.playBackAfterGame = (!b2.disabled && /Играть/.test(b2.textContent)) ? 'PASS':'FAIL '+b2.textContent;
+}
+// language switch: the launcher re-renders in English without a rebuild
+{
+  const track=document.getElementById('pTrack');
+  I18N.setLang('en'); Play.relang(); await wait(300);
+  const hero=document.getElementById('pHero').textContent, shelf=document.querySelector('.pshelf-h').textContent;
+  R.playRelang = (track.isConnected && /Recent/.test(shelf) && /(Play|Install)/.test(hero) && !/[А-Яа-я]/.test(hero)) ? 'PASS':'FAIL '+shelf+' | '+hero.slice(0,80);
+}
+document.getElementById('out').textContent='RESULT '+JSON.stringify(R);
+})();
+</script></body></html>

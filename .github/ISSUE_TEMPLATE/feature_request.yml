@@ -1,0 +1,11 @@
+name: Idea
+description: A feature, a news source or a panel you'd like to see
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: And why: what would it make easier for you?
+    validations:
+      required: true

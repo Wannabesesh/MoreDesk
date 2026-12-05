@@ -1,0 +1,86 @@
+{
+  "name": "moredesk",
+  "productName": "MoreDesk",
+  "version": "1.0.0",
+  "description": "A desktop widget for Windows: gaming news, dev news and a Steam launcher that lives on your second monitor.",
+  "author": "Wannabesesh",
+  "license": "MIT",
+  "homepage": "https://github.com/Wannabesesh/MoreDesk",
+  "repository": "github:Wannabesesh/MoreDesk",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:ui": "bash test/ui/run.sh",
+    "dist": "electron-builder --win",
+    "release": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2",
+    "hls.js": "^1.7.4",
+    "koffi": "^3.4.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.wannabesesh.moredesk",
+    "productName": "MoreDesk",
+    "copyright": "© 2026 Wannabesesh",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "**/*",
+      "!test/**",
+      "!scripts/**",
+      "!dist/**",
+      "!build/**",
+      "!docs/**",
+      "!*.md",
+      "!.github/**",
+      "!node_modules/hls.js/{src,demo,dist/*.map,dist/!(hls.light.min.js)}"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "MoreDesk-Setup-${version}.${ext}",
+      "shortcutName": "MoreDesk"
+    },
+    "portable": {
+      "artifactName": "MoreDesk-${version}-portable.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Wannabesesh",
+        "repo": "MoreDesk"
+      }
+    ]
+  },
+  "allowScripts": {
+    "koffi@3.4.0": true
+  }
+}

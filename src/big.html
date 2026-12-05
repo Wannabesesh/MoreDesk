@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https: data: file:; media-src https: blob:; connect-src https://*.steamstatic.com; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>MoreDesk · Play</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="play.css">
+</head>
+<body class="play big">
+<div class="shell" id="shell">
+  <header class="top">
+    <div class="brand"><span class="mark"></span>MOREDESK <span class="desk">PLAY</span></div>
+    <div class="big-hint" id="bigHint"></div>
+    <div class="clock"><span id="date"></span><b id="time">--:--</b></div>
+  </header>
+  <main class="body" id="body">
+    <section class="play" id="play" hidden></section>
+    <footer class="foot"><span id="status"></span></footer>
+  </main>
+</div>
+<script src="../node_modules/hls.js/dist/hls.light.min.js"></script>
+<script src="i18n.js"></script>
+<script src="play.js"></script>
+<script src="big.js"></script>
+</body>
+</html>
