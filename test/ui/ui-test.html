@@ -106,6 +106,13 @@ Play.setSteamState({running:null,downloads:[]}); tdelay=0; await wait(200);
 document.querySelector('[data-act=roll]').click(); await wait(4500);
 document.querySelector('[data-act=rollplay]').click(); await wait(300); const c2=tcalls; await wait(2500);
 R.launchNoTrailer = (tcalls===c2 && !vv.getAttribute('src')) ? 'PASS':'FAIL calls '+c2+'->'+tcalls;
+// a tight row of hero buttons does not squash the main button: icon keeps its size, text is not clipped
+{
+  const hero=document.getElementById('pHero'), old=hero.style.width; hero.style.width='330px'; await wait(50);
+  const b=hero.querySelector('.pbtn'), ic=b.querySelector('svg');
+  R.mainBtnNotSquashed = (ic.getBoundingClientRect().width>=15 && b.scrollWidth<=b.clientWidth+1) ? 'PASS' : 'FAIL icon='+ic.getBoundingClientRect().width+' scroll='+b.scrollWidth+'/'+b.clientWidth;
+  hero.style.width=old;
+}
 // roulette: ✕ / Esc give the main screen back as it was, "Go to game" switches to the winner
 {
   const heroName = () => { const w=document.querySelector('#pHero .logo-wrap'); const i=w.querySelector('img'); return i ? LIBDATA.games.find(g=>i.src.includes('/'+g.id+'/'))?.name : w.textContent; };

@@ -10,7 +10,7 @@ const cyr = s => /[А-Яа-яЁё]/.test(s || '');
 
 let pub = {
   settings: { lang: 'en', modes: { game: true, dev: true, play: true }, mode: 'game', opacity: .62, autostart: true, display: null,
-    bounds: null, collapsed: false, hotkey: 'win+g', steam: { accountId: null, cc: 'us', l: 'english' }, adultTrailers: false, playLimit: 0, nudges: { water: false, stretch: false },
+    bounds: null, collapsed: false, hotkey: 'win+g', steam: { accountId: null, cc: 'us', l: 'english' }, adultTrailers: false, trailers: 1080, playLimit: 0, nudges: { water: false, stretch: false },
     sources: {}, prefs: {}, firstRun: true },
   steam: { path: 'C:/Program Files (x86)/Steam', users: [{ accountId: 1, name: 'demo', persona: 'Demo' }], account: 1 },
   feeds: { game: [{ id: 'pcg', name: 'PC Gamer', lang: 'en' }, { id: 'sg', name: 'StopGame', lang: 'ru' }], dev: [{ id: 'hn', name: 'Hacker News', lang: 'any' }] },
@@ -97,6 +97,15 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
   const lbtn = lrow && [...lrow.querySelectorAll('.sseg button')].find(b => /^2\s/.test(b.textContent));
   lbtn && lbtn.click(); await wait(150);
   R.breakLimitSetting = (lrow && lrow.querySelectorAll('.sseg button').length === 5 && pub.settings.playLimit === 120) ? 'PASS' : 'FAIL ' + (lrow ? lrow.textContent : 'no row') + ' ' + pub.settings.playLimit;
+
+  // background video quality: four choices on the Steam tab, picking one saves it
+  box.querySelectorAll('.snav > button:not(.sclose)')[1].click(); await wait(80);
+  const tseg = [...box.querySelectorAll('.sseg')].find(g => /1080p/.test(g.textContent));
+  const tOn = tseg?.querySelector('.on')?.textContent;
+  tseg?.querySelectorAll('button')[2].click(); await wait(80);
+  R.trailerQuality = (tseg && tseg.children.length === 4 && tOn === '1080p' && pub.settings.trailers === 720) ? 'PASS' : 'FAIL on=' + tOn + ' val=' + pub.settings.trailers;
+  await window.desk.setSettings({ trailers: 1080 });
+  box.querySelectorAll('.snav > button:not(.sclose)')[0].click(); await wait(80);
 
   // a switch far down the scrolled panel takes focus on click: nothing outside the panel may scroll
   box.querySelector('.sbody').scrollTop = 9999; await wait(50);

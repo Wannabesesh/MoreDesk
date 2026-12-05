@@ -84,3 +84,12 @@ test('nudges: water and stretch reminders are off by default, booleans only', ()
   assert.deepStrictEqual(d.nudges, { water: false, stretch: false });
   assert.deepStrictEqual(S.merge(d, { nudges: { water: true, stretch: 'yes', junk: true } }).nudges, { water: true, stretch: false });
 });
+
+test('trailers: background video quality, 1080p by default, only off/480/720/1080', () => {
+  const d = S.defaults();
+  assert.strictEqual(d.trailers, 1080);
+  assert.strictEqual(S.merge(d, { trailers: 720 }).trailers, 720);
+  assert.strictEqual(S.merge(d, { trailers: 0 }).trailers, 0);
+  assert.strictEqual(S.merge(d, { trailers: 4000 }).trailers, 1080);
+  assert.strictEqual(S.merge(d, { trailers: '720' }).trailers, 1080);
+});

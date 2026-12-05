@@ -373,7 +373,7 @@ async function setSettings(patch) {
     for (const k of keys) delete cache[k];
     keys.forEach(k => refresh(k, true));
   } else if (changed('modes')) refreshAll(false);
-  if (changed('adultTrailers')) trailerCache.clear();
+  if (changed('adultTrailers') || changed('trailers')) trailerCache.clear();
   broadcast('settings', publicSettings());
   return publicSettings();
 }
@@ -421,7 +421,10 @@ ipcMain.on('quit', () => app.quit());
 ipcMain.on('big-close', hideBig);
 // Trailer for the PLAY background (public Steam API), cached in memory while the app runs.
 const trailerCache = new Map();
-ipcMain.handle('trailer', (_e, id) => require('./trailer').getTrailer(id, { cache: trailerCache, adult: cfg.adultTrailers, cc: cfg.steam.cc }));
+ipcMain.handle('trailer', async (_e, id) => {
+  const t = await require('./trailer').getTrailer(id, { cache: trailerCache, adult: cfg.adultTrailers, cc: cfg.steam.cc, quality: cfg.trailers });
+  return t && { ...t, maxHeight: cfg.trailers };   // the player caps HLS to this height
+});
 // PLAY accent color from the game's art. Only images from Steam's own art cache; cached in memory.
 const accentCache = new Map();
 ipcMain.handle('accent', (_e, urls) => {

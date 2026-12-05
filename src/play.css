@@ -44,7 +44,9 @@ body.play .foot { position: relative; z-index: 2; }
 .pp.ok::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc);
   margin-right: 7px; box-shadow: 0 0 8px var(--acc); vertical-align: 1px; }
 .acts { display: flex; gap: 9px; margin-top: 18px; }
-.acts svg { width: 16px; height: 16px; }
+.acts svg { flex: none; width: 16px; height: 16px; }   /* icons never shrink to nothing in a tight row */
+.acts .pbtn { flex: none; }                               /* the main button keeps its size; the others give way */
+.acts .gbtn { min-width: 0; white-space: nowrap; }
 .pbtn { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; padding: 13px 30px 13px 24px; border-radius: 11px;
   background: var(--acc); color: var(--acc-ink); font: 700 16px/1 var(--disp); letter-spacing: .06em;
   box-shadow: 0 8px 30px color-mix(in srgb, var(--acc) 32%, transparent); transition: transform .25s cubic-bezier(.3, 1.4, .4, 1), box-shadow .3s; }

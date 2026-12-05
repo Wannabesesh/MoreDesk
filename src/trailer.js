@@ -6,12 +6,14 @@ const { UA } = require('./sources');
 const AGE = 'birthtime=470682001; lastagecheckage=1-0-1985; wants_mature_content=1';
 const https = u => typeof u === 'string' && u.startsWith('https://');
 
-function pickTrailer(movies) {
+// maxHeight below 1080: a plain file trailer takes its 480p version (Steam has no 720p file); HLS is capped by the player
+function pickTrailer(movies, maxHeight = 1080) {
   if (!Array.isArray(movies) || !movies.length) return null;
   const order = [...movies.filter(m => m.highlight), ...movies.filter(m => !m.highlight)];
   for (const m of order) {
     if (https(m.hls_h264)) return { url: m.hls_h264, kind: 'hls' };
-    const f = m.mp4?.max || m.webm?.max || m.mp4?.['480'];
+    const f = maxHeight < 1080 ? m.mp4?.['480'] || m.webm?.['480'] || m.mp4?.max || m.webm?.max
+      : m.mp4?.max || m.webm?.max || m.mp4?.['480'];
     if (https(f)) return { url: f, kind: 'file' };
   }
   return null;
@@ -25,13 +27,14 @@ async function defaultFetchJson(url, { adult } = {}) {
   return r.json();
 }
 
-async function getTrailer(id, { fetchJson = defaultFetchJson, cache = new Map(), adult = false, cc = '' } = {}) {
+// quality: max height in pixels, 0 = background video off
+async function getTrailer(id, { fetchJson = defaultFetchJson, cache = new Map(), adult = false, cc = '', quality = 1080 } = {}) {
   id = Number(id);
-  if (!Number.isInteger(id) || id <= 0) return null;
-  const key = `${id}:${adult ? 1 : 0}`;
+  if (!Number.isInteger(id) || id <= 0 || !quality) return null;
+  const key = `${id}:${adult ? 1 : 0}:${quality}`;
   if (cache.has(key)) return cache.get(key);
   const api = c => fetchJson(`https://store.steampowered.com/api/appdetails?appids=${id}${c ? `&cc=${c}` : ''}`, { adult })
-    .then(j => pickTrailer(j?.[id]?.data?.movies));
+    .then(j => pickTrailer(j?.[id]?.data?.movies, quality));
   const p = api(cc).then(t => t || (cc === 'us' ? null : api('us')))
     .catch(() => { cache.delete(key); return null; });   // network errors are not cached forever
   cache.set(key, p);

@@ -53,3 +53,25 @@ test('getTrailer caches per adult setting, so turning it on fetches again', asyn
   await getTrailer(10, { fetchJson, cache }); await getTrailer(10, { fetchJson, cache, adult: true });
   assert.strictEqual(calls, 2);
 });
+
+test('pickTrailer: below 1080p a file trailer uses the 480p file, HLS stays (the player caps it)', () => {
+  const m = [{ id: 4, mp4: { max: 'https://v/max.mp4', 480: 'https://v/480.mp4' } }];
+  assert.deepStrictEqual(pickTrailer(m, 1080), { url: 'https://v/max.mp4', kind: 'file' });
+  assert.deepStrictEqual(pickTrailer(m, 720), { url: 'https://v/480.mp4', kind: 'file' });
+  assert.deepStrictEqual(pickTrailer([{ id: 5, mp4: { max: 'https://v/only.mp4' } }], 480), { url: 'https://v/only.mp4', kind: 'file' });
+  assert.deepStrictEqual(pickTrailer([mv({})], 480), { url: 'https://video.example/h.m3u8', kind: 'hls' });
+});
+
+test('getTrailer with trailers off asks Steam nothing', async () => {
+  let calls = 0;
+  const fetchJson = async () => { calls++; return {}; };
+  assert.strictEqual(await getTrailer(10, { fetchJson, cache: new Map(), quality: 0 }), null);
+  assert.strictEqual(calls, 0);
+});
+
+test('getTrailer caches per quality', async () => {
+  const fetchJson = async () => ({ 11: { success: true, data: { movies: [{ id: 6, mp4: { max: 'https://v/max.mp4', 480: 'https://v/480.mp4' } }] } } });
+  const cache = new Map();
+  assert.strictEqual((await getTrailer(11, { fetchJson, cache, quality: 1080 })).url, 'https://v/max.mp4');
+  assert.strictEqual((await getTrailer(11, { fetchJson, cache, quality: 480 })).url, 'https://v/480.mp4');
+});

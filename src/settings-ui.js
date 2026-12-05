@@ -58,6 +58,8 @@ window.SettingsUI = (() => {
       row(t('set.storeLang'), select(STORE_LANGS, S().steam.l, v => set({ steam: { l: v } }))),
     ];
   };
+  const trailersCtl = () => [seg([[0, t('set.trailersOff')], [480, '480p'], [720, '720p'], [1080, '1080p']], S().trailers, v => set({ trailers: v })),
+    el('small', { class: 'shint' }, t('set.trailersHint'))];
   const adultCtl = () => toggle(S().adultTrailers, t('set.adult'), v => set({ adultTrailers: v }), t('set.adultHint'));
   const hotkeyCtl = () => {
     const k = S().hotkey, fail = k !== 'off' && !pub.hotkeyActive;
@@ -103,6 +105,7 @@ window.SettingsUI = (() => {
       row('Steam', steamStatus(), rescanBtn()),
       accountCtl(),
       ...regionCtl(),
+      row(t('set.trailers'), ...trailersCtl()),
       row('', adultCtl()),
     ];
   }

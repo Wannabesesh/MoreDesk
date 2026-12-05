@@ -103,6 +103,11 @@ window.Play = (() => {
     if (t.kind === 'hls' && window.Hls && Hls.isSupported()) {
       hls = new Hls({ startPosition: 10, capLevelToPlayerSize: true, enableWorker: false, maxBufferLength: 20 });
       hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal && vidFor === g.id) stopVideo(); });
+      // quality from settings: the best stream not taller than maxHeight (the lowest one if all are taller)
+      if (t.maxHeight) hls.on(Hls.Events.MANIFEST_PARSED, (_e, d) => {
+        const ok = d.levels.map((l, i) => [l.height, i]).filter(([h]) => h && h <= t.maxHeight);
+        hls.autoLevelCapping = ok.length ? ok.sort((a, b) => b[0] - a[0])[0][1] : 0;
+      });
       hls.loadSource(t.url); hls.attachMedia(vid);
     } else {
       vid.src = t.url;
@@ -524,6 +529,8 @@ window.Play = (() => {
   }
   return {
     update, setSteamState, setNews,
+    // background video setting changed: drop the playing trailer, ask again with the new quality (or none)
+    reloadTrailer() { if (!root) return; stopVideo(); scheduleVideo(); },
     // language switched: texts baked into the markup at build time, then everything visible
     relang() {
       if (!root) return;

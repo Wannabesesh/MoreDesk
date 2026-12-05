@@ -424,13 +424,14 @@ function renderStatus() {
 
 // settings changed (here or in another window): language, modes, opacity
 function applySettings(pub, first) {
-  const s = pub.settings, prevLang = window.I18N.lang(), prevModes = JSON.stringify(state.settings?.modes);
+  const s = pub.settings, prevLang = window.I18N.lang(), prevModes = JSON.stringify(state.settings?.modes), prevTrailers = state.settings?.trailers;
   state.settings = s;
   window.I18N.setLang(s.lang);
   setOpacity(s.opacity);
   if (first) return;
   if (prevLang !== s.lang) { applyStatic(); tickClock(); setCollapsed(state.collapsed, false); setMode(state.prefs.mode, false); Play.relang(); }
   else if (prevModes !== JSON.stringify(s.modes)) setMode(state.prefs.mode, true);
+  if (prevTrailers !== s.trailers) Play.reloadTrailer();
 }
 
 // ---------- boot ----------
