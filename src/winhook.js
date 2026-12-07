@@ -15,9 +15,11 @@ const CallNextHookEx = user32.func('intptr __stdcall CallNextHookEx(void *hhk, i
 const GetAsyncKeyState = user32.func('int16 __stdcall GetAsyncKeyState(int vk)');
 const keybd_event = user32.func('void __stdcall keybd_event(uint8 vk, uint8 scan, uint32 flags, uintptr extra)');
 const GetMessageW = user32.func('int __stdcall GetMessageW(_Out_ MSG *msg, void *hwnd, uint32 min, uint32 max)');
+const UnhookWindowsHookEx = user32.func('int __stdcall UnhookWindowsHookEx(void *hhk)');
+const SetTimer = user32.func('uintptr __stdcall SetTimer(void *hwnd, uintptr id, uint32 ms, void *fn)');
 const GetModuleHandleW = kernel32.func('void * __stdcall GetModuleHandleW(void *name)');
 
-const WH_KEYBOARD_LL = 13, WM_KEYDOWN = 0x100, WM_KEYUP = 0x101, WM_SYSKEYDOWN = 0x104, WM_SYSKEYUP = 0x105;
+const WH_KEYBOARD_LL = 13, WM_KEYDOWN = 0x100, WM_KEYUP = 0x101, WM_SYSKEYDOWN = 0x104, WM_SYSKEYUP = 0x105, WM_TIMER = 0x113;
 const VK_G = 0x47, VK_LWIN = 0x5B, VK_RWIN = 0x5C, VK_MASK = 0xE8;   // 0xE8: an unassigned "mask" key
 const winDown = () => (GetAsyncKeyState(VK_LWIN) & 0x8000) || (GetAsyncKeyState(VK_RWIN) & 0x8000);
 let swallowUp = false, hook = null;
@@ -42,6 +44,20 @@ const cb = koffi.register((nCode, wParam, p) => {
   return CallNextHookEx(hook, nCode, wParam, p);
 }, koffi.pointer(HookProc));
 
-hook = SetWindowsHookExW(WH_KEYBOARD_LL, cb, GetModuleHandleW(null), 0);
+// Windows silently drops a low-level hook whose callback once misses LowLevelHooksTimeout (a GC pause, a busy PC),
+// with no notification: Win+G then reaches the system and, without Xbox Game Bar, pops "get an app for ms-gamebar".
+// So a thread timer reinstalls the hook every REHOOK_MS: new one first, then the old one is removed.
+const REHOOK_MS = +process.env.WINHOOK_REHOOK_MS || 30000;
+const install = () => SetWindowsHookExW(WH_KEYBOARD_LL, cb, GetModuleHandleW(null), 0);
+hook = install();
 parentPort.postMessage(hook ? 'ready' : 'fail');
-if (hook) { const m = {}; while (GetMessageW(m, null, 0, 0) > 0) { /* message loop: the hook is called from here */ } }
+if (hook) {
+  SetTimer(null, 0, REHOOK_MS, null);               // thread timer: WM_TIMER arrives in this thread's queue
+  const m = {};
+  while (GetMessageW(m, null, 0, 0) > 0) {          // message loop: the hook is called from here
+    if (m.message === WM_TIMER) {
+      const fresh = install();
+      if (fresh) { UnhookWindowsHookEx(hook); hook = fresh; if (DEBUG) parentPort.postMessage('rehook'); }
+    }
+  }
+}
