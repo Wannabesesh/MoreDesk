@@ -34,6 +34,11 @@ Press **Win+G** from anywhere and it opens full screen, controller-style: arrows
 
 ![PLAY mode](docs/screenshots/play.png)
 
+**Second screen.** Start a game and the widget becomes its scene: the art, how long you've been playing, and a
+line of the evening where new achievements land as you unlock them. Close the game and it rolls the credits and asks
+where you stopped; next time it reminds you. Something that is always running, like a desktop companion? Mark it as
+a background app in PLAY and it won't count as playing. The scene can be minimized, or turned off in settings.
+
 **Reminders**, if you want them. Set a break timer (1–3 hours) and MoreDesk taps you on the shoulder
 over the game when time's up, then every 10 minutes while you keep going. There are hourly nudges to drink
 water and to get up and stretch, too. They only remind and never close anything.
@@ -76,13 +81,13 @@ Links open in your browser; Steam pages and games open in the Steam client.
 
 MoreDesk has no accounts, no analytics and no servers of its own.
 
-- **Steam files are only read, never changed.** It reads your library, collections, playtime and download
-  progress straight from the Steam folder on your disk. It doesn't need your Steam password or an API key.
+- **Steam files are only read, never changed.** It reads your library, collections, playtime, achievements
+  and download progress straight from the Steam folder on your disk. It doesn't need your Steam password or an API key.
 - **Network requests** go only to public services, without any login: the news sites' RSS feeds, the Steam
   store and its image servers, GitHub, Hugging Face and Hacker News. For the patch notes, the IDs of the
   ~10 games you played last are sent to Steam's public news API (just the game IDs, nothing about you).
   News pictures load from the news sites themselves. The installer build also checks GitHub for updates.
-- Settings and a small cache live in `%APPDATA%\MoreDesk`. Delete the folder and it's like the first run.
+- Settings, your "where did you stop" notes and a small cache live in `%APPDATA%\MoreDesk`. Delete the folder and it's like the first run.
 
 ## FAQ
 
