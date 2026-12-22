@@ -92,9 +92,10 @@ window.SceneFx = (() => {
     cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round';
     const step = now => {
       if (id !== run) return;
+      if (now - last > 1000) { stop(canvas); return; }     // the widget was covered: no late fireworks when it shows again
       // sparks age in real time, so dropped frames next to a heavy game do not make the show longer; only the step is limited
       const real = Math.max(0, now - last) / 1000, dt = Math.min(.04, real), t = now - t0; last = now;
-      while (todo.length && todo[0].at <= t) { const b = todo.shift(); burst(live, b); if (b.embers) emberEnd = t + b.embers; }
+      while (todo.length && todo[0].at <= t) { const b = todo.shift(); burst(live, b); if (b.embers) emberEnd = b.at + b.embers; }
       if (t < emberEnd && Math.random() < dt * 42) live.push(ember(w, h));
       cx.clearRect(0, 0, w, h);
       live = live.filter(p => { p.age += real; return spark(cx, p, dt); });

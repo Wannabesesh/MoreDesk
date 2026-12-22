@@ -68,8 +68,7 @@ async function readRunningIds(last) {
   try { return regRunning(); } catch { return []; }
 }
 
-const RESCAN = 30000;                    // with nothing moving (no downloads, or only paused and queued), rescan at most every 30 s
-const MOVING = new Set(['download', 'stage']);
+const RESCAN = 30000;                    // with nothing moving (no downloads, or only paused ones), rescan at most every 30 s
 const defaultCache = {};
 async function scanDownloads(steam, fsp) {
   const downloads = [];
@@ -92,7 +91,7 @@ async function readState({ steam = STEAM, running = readRunningAppId, runningIds
   let run = null, ids = [];
   try { const id = await running(); if (id) { run = { id }; ids = [...new Set([id, ...await runningIds(id)])]; } } catch {}
   let downloads = cache.downloads;
-  if (!downloads || downloads.some(d => MOVING.has(d.phase)) || now - (cache.at || 0) >= RESCAN) {
+  if (!downloads || downloads.some(d => d.phase !== 'paused') || now - (cache.at || 0) >= RESCAN) {
     downloads = await scanDownloads(steam, fsp);
     cache.downloads = downloads; cache.at = now;
   }

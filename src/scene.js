@@ -1,6 +1,6 @@
 'use strict';
 // The second screen: while a game runs, the widget is its scene (art, time, the evening line with achievements);
-// after the game it shows the credits and asks where you stopped. Data comes ready from main (pollScene).
+// after the game it shows the credits and asks where you stopped. Data comes ready from main (scenehost.js).
 // Next to a running game nothing animates by itself: the art moves a hair once a second, the line once in 10 s.
 window.Scene = (() => {
   const t = (k, v) => window.I18N.t(k, v), MIN = 60e3, H0 = 508, PAD = 40;
@@ -154,6 +154,7 @@ window.Scene = (() => {
     return r;
   }
   function effects(r, e) {
+    if (getComputedStyle(root).visibility === 'hidden') return;      // collapsed or under the settings: nobody would see it
     const m = center(q('.sc-medal img')), size = [box.offsetWidth, box.offsetHeight], fx = q('.sc-fx');
     if (r === 1) window.SceneFx.sparks(fx, ...size, [{ at: 260, ...m, n: 70, speed: 620 }]);
     if (r === 2) window.SceneFx.sparks(fx, ...size, [
@@ -174,7 +175,7 @@ window.Scene = (() => {
         await wait(STAY[r]); if (my !== gen) return;
         const from = center(q('.sc-medal img')), size = q('.sc-medal img').offsetWidth;
         shown = upTo; phase('play'); draw();
-        const c = clusters(PIN_GAP).at(-1), pin = q('.sc-pins').lastChild?.firstChild;
+        const all = clusters(PIN_GAP), i = all.findIndex(z => z.items.includes(e)), c = all[i], pin = q('.sc-pins').children[i]?.firstChild;
         if (pin) pin.animate([{ transform: `translate(${from.x - PAD - x(c.at)}px,${from.y - (box.offsetHeight - 76)}px) scale(${size / 48})` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.5,0,.2,1)' });
         await wait(1100);
       }

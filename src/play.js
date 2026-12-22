@@ -36,7 +36,7 @@ window.Play = (() => {
   const needsDownload = g => { const d = dlOf(g); return !!(d && !(d.flags & 4)); };   // not playable yet
   const dlOf = g => g && steam.downloads.find(d => d.id === g.id);
   // several games can run at once; steam.running is the one being played, without the background ones
-  const isRun = g => !!(g && ((steam.ids.includes(g.id) || steam.running?.id === g.id)));
+  const isRun = g => !!(g && (steam.ids.includes(g.id) || steam.running?.id === g.id));
   let background = [];
   const isBg = g => background.includes(g.id);
   const pills = g => [
