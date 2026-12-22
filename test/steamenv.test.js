@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const env = require('../src/steamenv');
-const { appinfo, collection } = require('./helpers/fakesteam');
+const { appinfo, appinfoShard, collection } = require('./helpers/fakesteam');
 
 test('parseSteamPathReg reads SteamPath from reg query output', () => {
   const out = '\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    c:/program files (x86)/steam\r\n\r\n';
@@ -61,6 +61,14 @@ test('parseAppInfo reads name and type of every app (v0x29 with string table)', 
   assert.deepStrictEqual(m.get(10), { name: 'Counter-Strike', type: 'game' });
   assert.deepStrictEqual(m.get(228980), { name: 'Steamworks Common Redistributables', type: 'tool' });
   assert.strictEqual(env.parseAppInfo(Buffer.from('nope')).size, 0);
+});
+
+test('parseAppInfo reads a shard of the split cache; a truncated one gives what it can', () => {
+  const b = appinfoShard([{ id: 10, name: 'Counter-Strike', type: 'Game' }, { id: 228980, name: 'Redistributables', type: 'Tool' }]);
+  const m = env.parseAppInfo(b);
+  assert.deepStrictEqual([...m], [[10, { name: 'Counter-Strike', type: 'game' }], [228980, { name: 'Redistributables', type: 'tool' }]]);
+  assert.deepStrictEqual([...env.parseAppInfo(b.subarray(0, b.length - 10)).keys()], [10]);
+  assert.strictEqual(env.parseAppInfo(b.subarray(0, 30)).size, 0);
 });
 
 test('findSteamPath tries the folder the user picked first, and skips it if it is not a Steam folder', async () => {

@@ -25,14 +25,31 @@ function appinfo(apps) {
   return Buffer.concat([head, recs, table]);
 }
 
+// the sharded cache (Steam since December 2026): appcache/appinfo/appinfo_XX.vdf. 44-byte header, 80-byte index
+// records, string table, then per app a 20-byte prefix and the same KV body
+function appinfoShard(apps, n = 0) {
+  const old = appinfo(apps), strings = Buffer.from(['appinfo', 'common', 'name', 'type'].join('\0') + '\0');
+  const bodies = [], index = [];
+  let p = 16, off = 0;
+  for (const a of apps) {
+    const size = old.readUInt32LE(p + 4), body = Buffer.concat([Buffer.alloc(20, 7), old.subarray(p + 8 + 60, p + 8 + size)]);
+    const r = Buffer.alloc(80, 0xee); r.writeUInt32LE(a.id, 0); r.writeUInt32LE(off, 4); r.writeUInt32LE(body.length, 8);
+    index.push(r); bodies.push(body); off += body.length; p += 8 + size;
+  }
+  const h = Buffer.alloc(44);
+  [0x0756442a, 1, n, 256, apps.length, apps.length * 80, 4, strings.length, off].forEach((v, i) => h.writeUInt32LE(v, i * 4));
+  return Buffer.concat([h, ...index, strings, ...bodies]);
+}
+
 const collection = (id, value, extra = {}) =>
   [`user-collections.${id}`, { key: `user-collections.${id}`, timestamp: 1, value: value && JSON.stringify(value), ...extra }];
 
 // apps: [{id, name, type, cached?, installed?, last?, mins?}]
-function makeSteam({ apps = [], accountId = '1234', collections = [] } = {}) {
+function makeSteam({ apps = [], accountId = '1234', collections = [], sharded = false } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'moredesk-steam-'));
   const w = (rel, data) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
-  w('appcache/appinfo.vdf', appinfo(apps));
+  if (sharded) apps.forEach((a, i) => w(`appcache/appinfo/appinfo_${i.toString(16).padStart(2, '0')}.vdf`, appinfoShard([a], i)));
+  else w('appcache/appinfo.vdf', appinfo(apps));
   w('steamapps/libraryfolders.vdf', `"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"${root.replace(/\\/g, '\\\\')}"\n\t}\n}\n`);
   const lc = ['"UserLocalConfigStore"', '{', '\t"apps"', '\t{'];
   for (const a of apps) {
@@ -47,4 +64,4 @@ function makeSteam({ apps = [], accountId = '1234', collections = [] } = {}) {
   return { root, accountId, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
 }
 
-module.exports = { appinfo, collection, makeSteam };
+module.exports = { appinfo, appinfoShard, collection, makeSteam };

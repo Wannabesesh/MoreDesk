@@ -35,8 +35,8 @@ function findArt(dir, entries, names) {
   return null;
 }
 
-// The library refreshes every few minutes and can hold thousands of games: parse appinfo.vdf only when the
-// file changed, and look for a game's art only when its folder changed (Steam adds art as new files/subfolders).
+// The library refreshes every few minutes and can hold thousands of games: parse appinfo only when its
+// files changed, and look for a game's art only when its folder changed (Steam adds art as new files/subfolders).
 const mtime = p => { try { const s = fs.statSync(p); return `${s.size}:${s.mtimeMs}`; } catch { return null; } };
 // localconfig.vdf: play stats per app ({ id: { last, mins } }); PLAY, GAME's "my games" and main all read it
 let lcMemo = { key: null, stats: {} };
@@ -47,11 +47,15 @@ function readLocalConfig(file) {
   return lcMemo.stats;
 }
 let infoMemo = { key: null, info: new Map() };
-function appInfo(file) {
-  const key = file + '|' + mtime(file);
+function appInfo(steam) {
+  // Steam since December 2026 splits the cache into appcache/appinfo/appinfo_00..ff.vdf; older clients have one file
+  const dir = path.join(steam, 'appcache', 'appinfo');
+  const shards = ls(dir).filter(e => e.isFile() && /^appinfo_[0-9a-f]+\.vdf$/i.test(e.name)).map(e => path.join(dir, e.name));
+  const files = shards.length ? shards : [path.join(steam, 'appcache', 'appinfo.vdf')];
+  const key = files.map(f => f + '|' + mtime(f)).join('\n');
   if (infoMemo.key !== key) {
-    let info = new Map();
-    try { info = parseAppInfo(fs.readFileSync(file)); } catch {}
+    const info = new Map();
+    for (const f of files) try { for (const [id, a] of parseAppInfo(fs.readFileSync(f))) info.set(id, a); } catch {}
     infoMemo = { key, info };
   }
   return infoMemo.info;
@@ -71,14 +75,14 @@ function artOf(dir) {
   return art;
 }
 
-// Owned games = apps Steam keeps library art for (appcache/librarycache/<id>) whose type in appinfo.vdf is "game",
+// Owned games = apps Steam keeps library art for (appcache/librarycache/<id>) whose type in appinfo is "game",
 // plus anything installed. Hidden games (the "Hidden" collection) are left out.
 async function loadLibrary({ steam, user, other = 'Other' } = {}) {
   if (!steam) return { cols: [], games: [] };
   const folders = read(path.join(steam, 'steamapps', 'libraryfolders.vdf'));
   if (folders == null) return { cols: [], games: [] };
 
-  const info = appInfo(path.join(steam, 'appcache', 'appinfo.vdf'));
+  const info = appInfo(steam);
   const cfg = user ? path.join(steam, 'userdata', String(user), 'config') : null;
   const stats = cfg ? readLocalConfig(path.join(cfg, 'localconfig.vdf')) : {};
   const { hidden, cols } = cfg ? parseCloudCollections(read(path.join(cfg, 'cloudstorage', 'cloud-storage-namespace-1.json')) || '')

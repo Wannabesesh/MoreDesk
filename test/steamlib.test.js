@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const lib = require('../src/steamlib');
-const { makeSteam, collection } = require('./helpers/fakesteam');
+const { makeSteam, collection, appinfoShard } = require('./helpers/fakesteam');
 
 test('parseLocalConfig reads LastPlayed and Playtime per app, ignoring nested blocks', () => {
   const txt = [
@@ -75,7 +75,7 @@ function spyFs(fn) {
   const fs = require('fs'), orig = { readdirSync: fs.readdirSync, readFileSync: fs.readFileSync };
   const seen = { art: 0, appinfo: 0 };
   fs.readdirSync = (p, ...a) => { if (/librarycache[\\/]\d+/.test(String(p))) seen.art++; return orig.readdirSync(p, ...a); };
-  fs.readFileSync = (p, ...a) => { if (/appinfo\.vdf$/.test(String(p))) seen.appinfo++; return orig.readFileSync(p, ...a); };
+  fs.readFileSync = (p, ...a) => { if (/appinfo(_..)?\.vdf$/.test(String(p))) seen.appinfo++; return orig.readFileSync(p, ...a); };
   return Promise.resolve(fn()).then(r => ({ r, seen }), e => { throw e; }).finally(() => Object.assign(fs, orig));
 }
 
@@ -87,6 +87,21 @@ test('loadLibrary: a second load of an unchanged library re-reads neither appinf
     assert.ok(first.seen.art > 0 && first.seen.appinfo === 1);
     assert.deepStrictEqual(second.seen, { art: 0, appinfo: 0 });
     assert.deepStrictEqual(second.r, first.r);
+  } finally { s.cleanup(); }
+});
+
+test('loadLibrary: split appinfo cache: not-installed games are in the library, unchanged shards are not re-read, new ones are', async () => {
+  const fs = require('fs'), path = require('path');
+  const s = makeSteam({ sharded: true, apps: [{ id: 10, name: 'A', type: 'Game', installed: true }, { id: 20, name: 'B', type: 'Game' }, { id: 30, name: 'T', type: 'Tool' }] });
+  const load = () => spyFs(() => lib.loadLibrary({ steam: s.root, user: s.accountId }));
+  try {
+    const first = await load(), second = await load();
+    assert.deepStrictEqual(first.r.games.map(g => g.id), [10, 20]);
+    assert.strictEqual(second.seen.appinfo, 0);
+    assert.deepStrictEqual(second.r, first.r);
+    fs.mkdirSync(path.join(s.root, 'appcache/librarycache/40'));
+    fs.writeFileSync(path.join(s.root, 'appcache/appinfo/appinfo_28.vdf'), appinfoShard([{ id: 40, name: 'C', type: 'Game' }]));
+    assert.deepStrictEqual((await load()).r.games.map(g => g.id), [10, 20, 40]);
   } finally { s.cleanup(); }
 });
 

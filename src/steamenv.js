@@ -98,14 +98,19 @@ function parseCloudCollections(text) {
   return out;
 }
 
-// ---------- appinfo.vdf (binary): name and type of every app Steam knows about ----------
+// ---------- appinfo (binary): name and type of every app Steam knows about ----------
+// One appcache/appinfo.vdf, or since December 2026 256 shards in appcache/appinfo/. The same KV body in both.
+const SHARD_MAGIC = 0x0756442a;
 function parseAppInfo(buf) {
   const apps = new Map();
   try {
-    const ver = buf.readUInt32LE(0) & 0xff;
+    const magic = buf.readUInt32LE(0), ver = magic & 0xff, shard = magic === SHARD_MAGIC;
     if ((buf.readUInt32LE(0) >>> 8) !== 0x075644) return apps;
     let pos = 8, strings = null;
-    if (ver >= 0x29) {
+    if (shard) {
+      const at = 44 + buf.readUInt32LE(20);
+      strings = buf.toString('utf8', at, at + buf.readUInt32LE(28)).split('\0');
+    } else if (ver >= 0x29) {
       const off = Number(buf.readBigInt64LE(pos)); pos += 8;
       const cnt = buf.readUInt32LE(off); strings = [];
       for (let i = 0, p = off + 4; i < cnt; i++) { const e = buf.indexOf(0, p); strings.push(buf.toString('utf8', p, e)); p = e + 1; }
@@ -116,7 +121,7 @@ function parseAppInfo(buf) {
     const kv = p => {
       const d = {};
       for (;;) {
-        const t = buf[p++];
+        const t = buf[p++];                                 // past the end: undefined, throws below
         if (t === 8) return [d, p];
         let k; [k, p] = key(p);
         let v;
@@ -128,16 +133,23 @@ function parseAppInfo(buf) {
         d[k] = v;
       }
     };
+    const add = (id, p) => {
+      try {
+        const [d] = kv(p), c = (d.appinfo || d).common || {};
+        if (c.name) apps.set(id, { name: String(c.name), type: String(c.type || '').toLowerCase() });
+      } catch {}
+    };
+    if (shard) {                                             // 44-byte header, 80-byte index records, strings, data
+      const data = 44 + buf.readUInt32LE(20) + buf.readUInt32LE(28);
+      for (let i = 0, n = buf.readUInt32LE(16); i < n; i++) add(buf.readUInt32LE(44 + i * 80), data + buf.readUInt32LE(48 + i * 80) + 20);
+      return apps;
+    }
     const hdr = 4 + 4 + 8 + 20 + 4 + (ver >= 0x28 ? 20 : 0);
     for (;;) {
       const id = buf.readUInt32LE(pos);
       if (id === 0) break;
       const end = pos + 8 + buf.readUInt32LE(pos + 4);
-      try {
-        const [d] = kv(pos + 8 + hdr);
-        const c = (d.appinfo || d).common || {};
-        if (c.name) apps.set(id, { name: String(c.name), type: String(c.type || '').toLowerCase() });
-      } catch {}
+      add(id, pos + 8 + hdr);
       pos = end;
     }
   } catch {}
