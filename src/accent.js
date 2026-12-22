@@ -19,42 +19,38 @@ const lum = hex => {
   return .2126 * r + .7152 * g + .0722 * b;
 };
 
+// Hue histogram of the colored pixels. weight(rgb, s, l) = how much a pixel counts; share = total weight per pixel.
 const BINS = 24;
-function pickAccent(buf, w, h) {
-  const wt = new Float64Array(BINS), R = new Float64Array(BINS), G = new Float64Array(BINS), B = new Float64Array(BINS);
-  const n = w * h;
+function hues(buf, w, h, weight) {
+  const wt = new Float64Array(BINS), sum = Array.from({ length: BINS }, () => [0, 0, 0]), n = w * h;
   for (let i = 0; i < n; i++) {
-    const b = buf[i * 4] / 255, g = buf[i * 4 + 1] / 255, r = buf[i * 4 + 2] / 255;
-    const [hh, s, l] = rgb2hsl(r, g, b);
+    const c = [buf[i * 4 + 2] / 255, buf[i * 4 + 1] / 255, buf[i * 4] / 255], [hh, s, l] = rgb2hsl(...c);   // BGRA
     if (s < .3 || l < .15 || l > .88) continue;            // grey, black or blown-out pixels are not a color
-    const k = Math.floor(hh / (360 / BINS)) % BINS, v = s * (1 - Math.abs(l - .5));
-    wt[k] += v; R[k] += r * v; G[k] += g * v; B[k] += b * v;
+    const k = Math.floor(hh / (360 / BINS)) % BINS, v = weight(c, s, l);
+    wt[k] += v; c.forEach((x, j) => { sum[k][j] += x * v; });
   }
-  const total = wt.reduce((a, x) => a + x, 0);
-  if (total / n < .025) return null;                         // almost colorless art: keep the default accent
+  return { wt, share: wt.reduce((a, x) => a + x, 0) / n, mean: k => rgb2hsl(...sum[k].map(x => x / wt[k])) };
+}
+
+function pickAccent(buf, w, h) {
+  const { wt, share, mean } = hues(buf, w, h, (c, s, l) => s * (1 - Math.abs(l - .5)));
+  if (share < .025) return null;                             // almost colorless art: keep the default accent
   // best hue counting neighbor bins (gradients smear across 2-3 bins)
   let best = 0, score = -1;
   for (let k = 0; k < BINS; k++) {
     const sc = wt[k] + .5 * (wt[(k + 1) % BINS] + wt[(k + BINS - 1) % BINS]);
-    if (sc > score) { score = sc; best = k; }
+    if (wt[k] && sc > score) { score = sc; best = k; }
   }
-  const [hh, s] = rgb2hsl(R[best] / wt[best], G[best] / wt[best], B[best] / wt[best]);
-  const acc = hsl2hex(hh, Math.max(s, .72), .62);
+  const [hh, s] = mean(best), acc = hsl2hex(hh, Math.max(s, .72), .62);
   return { acc, ink: lum(acc) > .3 ? hsl2hex(hh, .5, .07) : '#ffffff' };
 }
 
 // Accent for the second screen: one thin line on a dark picture, so a small but vivid spot of color is enough
 // (the red of a mostly grey cover). Hues are weighted by chroma squared; null = truly colorless art.
 function pickSceneAccent(buf, w, h) {
-  const wt = new Float64Array(BINS), C = Array.from({ length: BINS }, () => [0, 0, 0]);
-  for (let i = 0; i < w * h; i++) {
-    const c = [buf[i * 4 + 2] / 255, buf[i * 4 + 1] / 255, buf[i * 4] / 255], [hh, s, l] = rgb2hsl(...c);
-    if (s < .3 || l < .15 || l > .88) continue;
-    const k = Math.floor(hh / (360 / BINS)) % BINS, v = (Math.max(...c) - Math.min(...c)) ** 2;
-    wt[k] += v; c.forEach((x, j) => { C[k][j] += x * v; });
-  }
-  if (wt.reduce((a, x) => a + x, 0) / (w * h) < .002) return null;
-  const best = wt.indexOf(Math.max(...wt)), [hh, s] = rgb2hsl(...C[best].map(x => x / wt[best]));
+  const { wt, share, mean } = hues(buf, w, h, c => (Math.max(...c) - Math.min(...c)) ** 2);
+  if (share < .002) return null;
+  const [hh, s] = mean(wt.indexOf(Math.max(...wt)));
   return hsl2hex(hh, Math.max(s, .85), .61);
 }
 

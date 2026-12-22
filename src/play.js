@@ -215,7 +215,7 @@ window.Play = (() => {
   function decorate() {
     for (const c of track.children) {
       const id = +c.dataset.id, d = dlOf({ id });
-      c.classList.toggle('run', isRun({ id }));
+      c.classList.toggle('run', isRun({ id })); c.dataset.now = t('play.nowPlaying');
       const hasP = !!patches[id], pb = c.querySelector('.ppatch');
       if (hasP && !pb) c.append(Object.assign(document.createElement('span'), { className: 'ppatch', textContent: t('play.patchBadge') }));
       if (!hasP && pb) pb.remove();

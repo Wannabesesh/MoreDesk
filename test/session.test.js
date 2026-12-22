@@ -33,6 +33,22 @@ test('session: no credits for a short one, a dismissed one or one just marked as
   assert.strictEqual(s.tick({ now: 60 * M, running: null, background: [7] }), null);
 });
 
+test('session: another game that was running all along does not eat the credits', () => {
+  const s = createSessions(), a = { id: 7, since: 10 * M }, b = { id: 9, since: 0 };
+  s.tick({ now: 10 * M, running: a, ids: [7, 9] });
+  assert.deepStrictEqual(s.tick({ now: 60 * M, running: b, ids: [9] }), { id: 7, since: 10 * M, end: 60 * M });
+  s.dismiss();
+  assert.deepStrictEqual(s.tick({ now: 61 * M, running: b, ids: [9] }), { id: 9, since: 0, end: null });
+});
+
+test('session: a game started over another one takes the scene at once, without credits', () => {
+  const s = createSessions();
+  s.tick({ now: 1, running: { id: 7, since: 0 }, ids: [7] });
+  assert.strictEqual(s.tick({ now: 60 * M, running: { id: 9, since: 60 * M }, ids: [7, 9] }).id, 9);
+  // closed and replaced within one poll
+  assert.strictEqual(s.tick({ now: 90 * M, running: { id: 7, since: 90 * M }, ids: [7] }).id, 7);
+});
+
 test('session: launching again replaces the credits', () => {
   const s = createSessions();
   s.tick({ now: 1, running: { id: 7, since: 0 } }); s.tick({ now: 60 * M, running: null });
