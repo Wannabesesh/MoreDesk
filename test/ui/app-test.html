@@ -197,6 +197,12 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
     const bs = $('btnScene'), seen = () => getComputedStyle(bs).display !== 'none' && !!bs.textContent;
     const inPlay = seen(); document.querySelector('[data-mode=dev]').click(); await wait(100); const inDev = seen();
     bs.click(); await wait(100);
+    // the pill must take a real mouse click, not only a scripted one
+    sq('[data-sc=min]').click(); document.querySelector('[data-mode=play]').click(); Play.setSteamState({ running: { id: g.id, since: now }, ids: [g.id], downloads: [] }); await wait(700);
+    const pr = $('pNow').getBoundingClientRect(), hit = document.elementFromPoint(pr.x + pr.width / 2, pr.y + pr.height / 2);
+    if ($('pNow').contains(hit)) hit.click(); await wait(100);
+    R.scenePill = !sc.hidden ? 'PASS' : 'FAIL hit=' + (hit && (hit.id || hit.className)); if (sc.hidden) Scene.reopen();
+    Play.setSteamState({ running: null, ids: [], downloads: [] });
     R.sceneButton = (inPlay && inDev && !sc.hidden && !seen()) ? 'PASS' : 'FAIL ' + inPlay + inDev + sc.hidden + seen();
     R.sceneMinimize = (min && !sc.hidden && sc.dataset.phase === 'play') ? 'PASS' : 'FAIL ' + min;
     sq('[data-sc=min]').click();

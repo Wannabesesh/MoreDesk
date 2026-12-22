@@ -141,7 +141,7 @@ kbd { font: inherit; font-size: 10.5px; padding: 1px 5px; border-radius: 4px; bo
   background: color-mix(in srgb, var(--acc) 14%, rgba(8, 9, 12, .6)); border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent);
   backdrop-filter: blur(12px); font: 700 11.5px/1 var(--disp); letter-spacing: .16em; color: var(--acc);
   opacity: 0; transform: translateY(-6px); transition: opacity .5s, transform .5s; pointer-events: none; }
-.pnow.on { opacity: 1; transform: none; }
+.pnow.on { opacity: 1; transform: none; pointer-events: auto; }
 .pnow i { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 10px var(--acc); }
 .pnow b { color: var(--ink); font-weight: 600; letter-spacing: .03em; }
 .pnow span { color: var(--ink2); font-weight: 400; letter-spacing: .03em; }
