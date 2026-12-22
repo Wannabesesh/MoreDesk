@@ -470,7 +470,8 @@ function applySettings(pub, first) {
   window.desk.onSteamState(onSteam);
   Scene.update(init.scene || null);
   window.desk.onScene?.(v => Scene.update(v));
-  Play.onNowClick = () => Scene.reopen();
+  // a collapsed widget has no room for the scene: expand it first
+  Play.onNowClick = $('btnScene').onclick = () => { if (state.collapsed) setCollapsed(false, true); Scene.reopen(); };
   setMode(state.prefs.mode, false);
   SettingsUI.init(init);
   window.desk.onSettings(pub => { applySettings(pub); SettingsUI.update(pub); });

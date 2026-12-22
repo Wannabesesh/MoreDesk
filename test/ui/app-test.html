@@ -194,7 +194,10 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
     sq('[data-sc=min]').click(); await wait(50);
     subs.scene(st([...old, ev('x', 1), ev('While hidden', 0)])); await wait(100);
     const min = sc.hidden && !document.body.classList.contains('scene-on');
-    Scene.reopen(); await wait(100);
+    const bs = $('btnScene'), seen = () => getComputedStyle(bs).display !== 'none' && !!bs.textContent;
+    const inPlay = seen(); document.querySelector('[data-mode=dev]').click(); await wait(100); const inDev = seen();
+    bs.click(); await wait(100);
+    R.sceneButton = (inPlay && inDev && !sc.hidden && !seen()) ? 'PASS' : 'FAIL ' + inPlay + inDev + sc.hidden + seen();
     R.sceneMinimize = (min && !sc.hidden && sc.dataset.phase === 'play') ? 'PASS' : 'FAIL ' + min;
     sq('[data-sc=min]').click();
     subs.scene(st(old, { end: now })); await wait(200);

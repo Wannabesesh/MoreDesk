@@ -133,7 +133,7 @@ window.Scene = (() => {
     phase('play'); draw(); flash();
   }
   function show(v) {
-    root.hidden = !v; document.body.classList.toggle('scene-on', v);
+    root.hidden = !v; document.body.classList.toggle('scene-on', v); document.body.classList.toggle('scene-min', !v && hidden);
     timers.forEach(clearInterval); timers = [];
     if (!v) return;
     fit(); draw();

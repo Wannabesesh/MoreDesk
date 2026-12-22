@@ -2,6 +2,10 @@
 .scene { position: absolute; inset: 0; z-index: 8; overflow: hidden; border-radius: inherit; background: #08090b; color: #f4f1ea;
   --sc: #dcdad3; --i1: #f4f1ea; --i2: rgba(244, 241, 234, .74); --e: cubic-bezier(.2, .8, .2, 1); }
 body.settings-open .scene, .collapsed .scene { visibility: hidden; }
+/* in the header, in every mode, while the scene is minimized */
+.scene-btn { display: none; flex: none; -webkit-app-region: no-drag; padding: 7px 14px; border-radius: 9px; background: var(--acc); color: var(--acc-ink); font: 700 13px/1 var(--disp); }
+.scene-btn:hover { filter: brightness(1.12); }
+body.scene-min .scene-btn { display: block; }
 .scene :focus-visible { outline: 2px solid var(--sc); outline-offset: 3px; }
 /* light is only an overlay's opacity: nothing repaints between events */
 .sc-art { position: absolute; inset: -14px; background: right 22%/cover no-repeat; }
