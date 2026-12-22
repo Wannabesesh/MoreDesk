@@ -36,7 +36,7 @@ window.Play = (() => {
   const needsDownload = g => { const d = dlOf(g); return !!(d && !(d.flags & 4)); };   // not playable yet
   const dlOf = g => g && steam.downloads.find(d => d.id === g.id);
   // several games can run at once; steam.running is the one being played, without the background ones
-  const isRun = g => !!(g && (steam.ids.includes(g.id) || steam.running?.id === g.id));
+  const isRun = g => !!(g && ((steam.ids.includes(g.id) || steam.running?.id === g.id)));
   let background = [];
   const isBg = g => background.includes(g.id);
   const pills = g => [
@@ -167,6 +167,7 @@ window.Play = (() => {
     if (!cur || !heroEl) return;
     const m = heroEl.querySelector('.meta'), u = heroEl.querySelector('.pupd-wrap');
     setHtml(m, pills(cur)); setHtml(u, updLine(cur));
+    if (rollWin && rollResEl.classList.contains('on')) setHtml(rollResEl.querySelector('.meta'), pills(rollWin));
     // patch the button in place so keyboard focus and the shine animation survive the 5 s poll
     const b = heroEl.querySelector('[data-act=launch],[data-act=downloads]');
     if (!b) return;
@@ -435,7 +436,7 @@ window.Play = (() => {
       else { if (BIG) hover = true; scheduleVideo(); }
     });
     rollEl = q('#pRoll'); reelEl = q('#pReel'); rollResEl = q('#pRollRes');
-    if (!BIG) { q('#pNow').title = t('play.openScene'); q('#pNow').addEventListener('click', () => api.onNowClick?.()); }
+    if (!BIG) q('#pNow').addEventListener('click', () => api.onNowClick?.());
     q('#pRollChips').addEventListener('click', e => {
       const b = e.target.closest('[data-rf]'); if (!b) return;
       rsel = +b.dataset.rf; renderRollChips(); roll();
@@ -553,6 +554,7 @@ window.Play = (() => {
     },
     show() { if (!root) update(null); active = true; root.hidden = false; if (fi >= 0) positionTrack(); if (cur) applyAccent(cur); },
     hide() { active = false; setAccent(null); if (root) { root.hidden = true; closeLib(); stopVideo(); killPlayer(); } },
+    resume() { if (root) scheduleVideo(); },        // the scene left: the trailer may play again
     count: () => lib.games.length,
   };
   return api;

@@ -63,9 +63,13 @@ const regQuery = () => new Promise((res, rej) =>
 const readRunningAppId = async () => { if (regGet) { try { return regGet(); } catch {} } return regQuery(); };
 
 // With RunningAppID = 0 the flags are not trusted: Steam that was killed leaves them behind.
-const readRunningIds = async last => { let ids = []; if (last && regRunning) try { ids = regRunning(); } catch {} return ids; };
+async function readRunningIds(last) {
+  if (!last || !regRunning) return [];
+  try { return regRunning(); } catch { return []; }
+}
 
-const RESCAN = 30000;                    // with nothing downloading, rescan manifests at most every 30 s
+const RESCAN = 30000;                    // with nothing moving (no downloads, or only paused and queued), rescan at most every 30 s
+const MOVING = new Set(['download', 'stage']);
 const defaultCache = {};
 async function scanDownloads(steam, fsp) {
   const downloads = [];
@@ -88,11 +92,11 @@ async function readState({ steam = STEAM, running = readRunningAppId, runningIds
   let run = null, ids = [];
   try { const id = await running(); if (id) { run = { id }; ids = [...new Set([id, ...await runningIds(id)])]; } } catch {}
   let downloads = cache.downloads;
-  if (!downloads || downloads.length || now - (cache.at || 0) >= RESCAN) {
+  if (!downloads || downloads.some(d => MOVING.has(d.phase)) || now - (cache.at || 0) >= RESCAN) {
     downloads = await scanDownloads(steam, fsp);
     cache.downloads = downloads; cache.at = now;
   }
   return { running: run, ids, downloads };
 }
 
-module.exports = { parseRunningAppId, parseProgress, readState, readRunningAppId, readRunningIds };
+module.exports = { parseRunningAppId, parseProgress, readState };

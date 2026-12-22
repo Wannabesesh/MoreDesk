@@ -46,19 +46,18 @@ function readLocalConfig(file) {
   if (lcMemo.key !== key) lcMemo = { key, stats: parseLocalConfig(read(file) || '') };
   return lcMemo.stats;
 }
-let infoMemo = { key: null, info: new Map() };
+let infoMemo = new Map();          // file → { key, apps }: a change in one shard re-reads only that shard
 function appInfo(steam) {
   // Steam since December 2026 splits the cache into appcache/appinfo/appinfo_00..ff.vdf; older clients have one file
   const dir = path.join(steam, 'appcache', 'appinfo');
   const shards = ls(dir).filter(e => e.isFile() && /^appinfo_[0-9a-f]+\.vdf$/i.test(e.name)).map(e => path.join(dir, e.name));
   const files = shards.length ? shards : [path.join(steam, 'appcache', 'appinfo.vdf')];
-  const key = files.map(f => f + '|' + mtime(f)).join('\n');
-  if (infoMemo.key !== key) {
-    const info = new Map();
-    for (const f of files) try { for (const [id, a] of parseAppInfo(fs.readFileSync(f))) info.set(id, a); } catch {}
-    infoMemo = { key, info };
-  }
-  return infoMemo.info;
+  infoMemo = new Map(files.map(f => {
+    const key = mtime(f), hit = infoMemo.get(f);
+    if (hit && hit.key === key) return [f, hit];
+    try { return [f, { key, apps: parseAppInfo(fs.readFileSync(f)) }]; } catch { return [f, { key: null, apps: new Map() }]; }
+  }));
+  return new Map([...infoMemo.values()].flatMap(m => [...m.apps]));
 }
 const artMemo = new Map();
 function artOf(dir) {

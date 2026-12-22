@@ -105,7 +105,7 @@ function parseAppInfo(buf) {
   const apps = new Map();
   try {
     const magic = buf.readUInt32LE(0), ver = magic & 0xff, shard = magic === SHARD_MAGIC;
-    if ((buf.readUInt32LE(0) >>> 8) !== 0x075644) return apps;
+    if ((magic >>> 8) !== 0x075644) return apps;
     let pos = 8, strings = null;
     if (shard) {
       const at = 44 + buf.readUInt32LE(20);

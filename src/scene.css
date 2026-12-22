@@ -8,7 +8,7 @@ body.settings-open .scene, .collapsed .scene { visibility: hidden; }
 body.scene-min .scene-btn { display: block; }
 .scene :focus-visible { outline: 2px solid var(--sc); outline-offset: 3px; }
 /* light is only an overlay's opacity: nothing repaints between events */
-.sc-art { position: absolute; inset: -14px; background: right 22%/cover no-repeat; }
+.sc-art { position: absolute; inset: -14px; background: right 22%/cover no-repeat; will-change: transform; }
 .sc-dark { position: absolute; inset: 0; background: #08090b; opacity: .42; transition: opacity 2.2s ease; }
 .sc-side { position: absolute; inset: 0; transition: opacity 1.4s ease; background:
   linear-gradient(90deg, #08090b 0%, rgba(8, 9, 11, .93) 26%, rgba(8, 9, 11, .5) 47%, rgba(8, 9, 11, 0) 64%),

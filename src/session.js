@@ -25,7 +25,8 @@ function createSessions() {
       if (running && !cur?.end && cur?.id !== running.id) cur = { id: running.id, since: running.since, end: null };
       return cur;
     },
-    dismiss() { if (cur && cur.end) cur = null; },
+    dismiss() { if (cur?.end) cur = null; },
+    reset() { cur = null; },
   };
 }
 

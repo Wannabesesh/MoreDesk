@@ -15,7 +15,8 @@ app.setAppUserModelId('com.wannabesesh.moredesk');
 const SETTINGS_FILE = path.join(app.getPath('userData'), 'settings.json');
 const CACHE_FILE = path.join(app.getPath('userData'), 'cache.json');
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
-const writeJson = (f, v) => { try { fs.writeFileSync(f, JSON.stringify(v)); } catch {} };
+// through a temp file: a crash in the middle never leaves half a file (notes are the user's own words)
+const writeJson = (f, v) => { try { fs.writeFileSync(f + '.tmp', JSON.stringify(v)); fs.renameSync(f + '.tmp', f); } catch {} };
 
 let cfg;                       // settings (see settings.js); loaded when the app is ready (needs the system locale)
 let cache = readJson(CACHE_FILE, {});
@@ -272,7 +273,8 @@ const refreshAll = force => Promise.all(Object.keys(SOURCES).map(k => refresh(k,
 
 // ---------- Steam: running game and downloads (PLAY), every 5 s, read-only ----------
 const { pickMain } = require('./session');
-let steamState = { running: null, ids: [], downloads: [] }, steamJson = '', runSince = {}, firstPoll = true, mainId = null;
+const NO_STEAM = { running: null, ids: [], downloads: [] };
+let steamState = NO_STEAM, steamJson = '', runSince = {}, firstPoll = true, mainId = null;
 // when a game that just appeared was started; MoreDesk itself may have started in the middle of it: then ask Steam
 function startedAt(id, now) {
   if (firstPoll) try {
@@ -282,7 +284,13 @@ function startedAt(id, now) {
   return now;
 }
 async function pollSteam() {
-  if (!steam || !cfg.modes.play) { sceneHost.clear(); return; }
+  if (!steam || !cfg.modes.play) {
+    // nothing is watched from here on: forget the running game, so nothing stays paused and no credits come for the gap
+    if (steamState !== NO_STEAM) { steamState = NO_STEAM; steamJson = ''; broadcast('steamstate', steamState); }
+    runSince = {}; mainId = null; firstPoll = true;
+    sceneHost.clear();
+    return;
+  }
   let s;
   try { s = await require('./steamstate').readState({ steam: steam.path }); } catch { return; }
   const now = Date.now(), prevIds = Object.keys(runSince).map(Number);

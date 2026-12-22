@@ -43,7 +43,7 @@ body.play .foot { position: relative; z-index: 2; }
 button.pp.bg { cursor: pointer; transition: background .2s, color .2s; }
 button.pp.bg:hover { background: rgba(255, 255, 255, .18); color: #fff; }
 button.pp.bg.on { background: var(--acc-dim); color: var(--acc); }
-body:not(.big) .pnow.on { cursor: pointer; }
+body.scene-min .pnow.on { cursor: pointer; }            /* a click opens the minimized scene */
 .pp.ok { background: var(--acc-dim); color: var(--acc); }
 .pp.ok::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc);
   margin-right: 7px; box-shadow: 0 0 8px var(--acc); vertical-align: 1px; }
@@ -157,7 +157,7 @@ kbd { font: inherit; font-size: 10.5px; padding: 1px 5px; border-radius: 4px; bo
 .pbar i { display: block; height: 100%; width: var(--p, 0%); background: var(--acc); border-radius: inherit; transition: width 1.2s ease; }
 
 /* while a game runs, the widget spends no GPU on endless animations */
-body.ingame .ticker-track, body.ingame .pbg .bgl.on, body.ingame .skel, body.ingame .lbar i, body.ingame .spin svg { animation-play-state: paused; }
+body.ingame .ticker-track, body.ingame .pbg .bgl.on, body.ingame .skel, body.ingame .lbar i, body.ingame .spin svg, body.ingame .hero .bars i.on::before { animation-play-state: paused; }
 body.ingame .pbtn::after { animation: none; }
 .pbtn.busy, .pbtn.busy:hover { background: rgba(255, 255, 255, .1); color: var(--ink2); box-shadow: none; transform: none; cursor: default; }
 .pbtn.busy::after { display: none; }

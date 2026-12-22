@@ -80,3 +80,18 @@ test('parseProgress: running update on an installed game is a download', () => {
   assert.deepStrictEqual(st.parseProgress(acf({ id: 10, name: 'CS', flags: 1030, td: 200, d: 100 })),
     { id: 10, name: 'CS', flags: 1030, pct: 50, phase: 'download' });
 });
+
+test('readState: a paused update does not make every poll read all manifests', async () => {
+  let reads = 0;
+  const acf = flags => `"AppState" { "appid" "5" "name" "Game" "StateFlags" "${flags}" "BytesToDownload" "100" "BytesDownloaded" "10" }`;
+  let flags = 4 | 512;
+  const fsp = {
+    readFile: async f => { if (/libraryfolders/.test(f)) return '"libraryfolders" { "0" { "path" "C:\\\\S" } }'; reads++; return acf(flags); },
+    readdir: async () => ['appmanifest_5.acf'],
+  };
+  const cache = {}, poll = now => st.readState({ steam: 'C:/S', running: async () => 0, fsp, now, cache });
+  assert.strictEqual((await poll(1000)).downloads[0].phase, 'paused');
+  await poll(6000); assert.strictEqual(reads, 1);
+  flags = 4 | 1024; await poll(40000); assert.strictEqual(reads, 2);
+  await poll(45000); assert.strictEqual(reads, 3, 'a moving download is followed on every poll');
+});

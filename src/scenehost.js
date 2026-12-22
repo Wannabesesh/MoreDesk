@@ -29,7 +29,7 @@ function createSceneHost({ ctx, send, notes: store }) {
   const dismiss = () => { sessions.dismiss(); update(last.running, last.ids); };
   return {
     update, dismiss,
-    clear: () => push(null),
+    clear() { sessions.reset(); last = { running: null, ids: [] }; push(null); },
     view: () => view,
     note(id, text) {
       if (!Number.isInteger(id) || typeof text !== 'string') return;

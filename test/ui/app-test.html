@@ -211,7 +211,9 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
     sq('[data-sc=min]').click();
     subs.scene(st(old, { end: now })); await wait(200);
     R.sceneCredits = (!sc.hidden && sc.dataset.phase === 'credits' && /3/.test(sq('.sc-tally').textContent) && /13/.test(sq('.sc-tally').textContent)) ? 'PASS' : 'FAIL ' + sc.dataset.phase + sq('.sc-tally').textContent;
-    const inp = $('scStop'); inp.value = 'at the gate'; inp.focus();
+    const inp = $('scStop'); inp.value = 'thrown away'; sq('[data-sc=close]').click();
+    R.sceneCloseKeepsOldNote = (JSON.stringify(sent.at(-1)) === '["close"]' && !inp.value) ? 'PASS' : 'FAIL ' + JSON.stringify(sent.at(-1));
+    inp.value = 'at the gate'; inp.focus();
     inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); await wait(100);
     R.sceneTypingStays = !document.querySelector('.plib')?.classList.contains('on') ? 'PASS' : 'FAIL';
     sq('.sc-end button').click(); await wait(50);

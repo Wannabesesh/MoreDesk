@@ -49,6 +49,12 @@ test('session: a game started over another one takes the scene at once, without 
   assert.strictEqual(s.tick({ now: 90 * M, running: { id: 7, since: 90 * M }, ids: [7] }).id, 7);
 });
 
+test('session: reset forgets the game, no credits for the time nobody watched', () => {
+  const s = createSessions();
+  s.tick({ now: 1, running: { id: 7, since: 0 } }); s.reset();
+  assert.strictEqual(s.tick({ now: 200 * M, running: null }), null);
+});
+
 test('session: launching again replaces the credits', () => {
   const s = createSessions();
   s.tick({ now: 1, running: { id: 7, since: 0 } }); s.tick({ now: 60 * M, running: null });

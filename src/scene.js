@@ -9,7 +9,10 @@ window.Scene = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
   const css = u => `url("${String(u).replace(/["\\\n]/g, encodeURIComponent)}")`;
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let root, box, q, s = null, key = null, shown = 0, busy = false, gen = 0, hidden = false, W = 1808, span = 60, drift = 0, timers = [];
+  let root, box, q;                            // the markup, built on the first scene
+  let s = null, key = null, hidden = false;    // what main sent, its session (game and start), minimized by hand
+  let shown = 0, busy = false, gen = 0;        // achievements already on the line; a flash is running; bumped to cancel what is running
+  let W = 1808, span = 60, drift = 0, timers = [];   // line width in px and in minutes, art movement
 
   const clock = ms => new Date(ms).toLocaleTimeString(window.I18N.locale(), { hour: '2-digit', minute: '2-digit' });
   const events = () => (s.ach ? s.ach.events : []);
@@ -33,10 +36,10 @@ window.Scene = (() => {
     root.addEventListener('click', e => {
       const a = e.target.closest('[data-sc]')?.dataset.sc;
       if (a === 'min') minimize();
-      else if (a === 'close') window.desk.sceneClose();
+      else if (a === 'close') closeCredits();
       else if (a === 'bg') window.desk.setSettings({ background: [...new Set([...(api.background || []), s.id])] });
     });
-    q('.sc-end').addEventListener('submit', e => { e.preventDefault(); window.desk.sceneNote(s.id, q('#scStop').value); });
+    q('.sc-end').addEventListener('submit', e => { e.preventDefault(); window.desk.sceneNote(s.id, takeNote()); });
     // an icon that does not load: try the older address once, then a plain medal in the accent color, never a broken picture
     root.addEventListener('error', e => {
       const im = e.target;
@@ -46,7 +49,7 @@ window.Scene = (() => {
       else { im.className = 'none'; im.src = BLANK; }
     }, true);
     // the launcher under the scene listens on document: keys typed here are not for it
-    root.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { if (s?.end) window.desk.sceneClose(); else minimize(); } });
+    root.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { if (s?.end) closeCredits(); else minimize(); } });
     window.addEventListener('resize', () => { if (on()) { fit(); draw(); } });
     statics();
   }
@@ -144,38 +147,39 @@ window.Scene = (() => {
   function show(v) {
     root.hidden = !v; document.body.classList.toggle('scene-on', v); document.body.classList.toggle('scene-min', !v && hidden);
     timers.forEach(clearInterval); timers = [];
-    if (!v) return;
+    if (!v) { api.onHide?.(); return; }
     fit(); draw();
     timers = [setInterval(draw, 10e3), setInterval(() => {
       if (document.hidden || s?.end) return;
       drift += .006; q('.sc-art').style.transform = `translate(${Math.sin(drift) * 12}px,${Math.cos(drift * .7) * 8}px)`;
     }, 1000)];
   }
+  const takeNote = () => { const el = q('#scStop'), v = el.value.trim(); el.value = ''; return v; };
+  const closeCredits = () => { takeNote(); window.desk.sceneClose(); };      // closed by hand without saving: the old note stays
   function minimize() { if (!s || s.end) return; hidden = true; gen++; show(false); }
 
   const api = {
-    background: [],
+    background: [], onHide: null,
     update(v) {
       if (!root) build();
       const k = v && `${v.id}:${v.since}`, prev = s, fresh = k !== key;
       // credits left by themselves while something was typed: keep the note
-      if (prev?.end && fresh && q('#scStop').value.trim() && !api.saved) { api.saved = true; window.desk.sceneNote(prev.id, q('#scStop').value); }
+      if (prev?.end && fresh) { const text = takeNote(); if (text) window.desk.sceneNote(prev.id, text); }
       s = v; key = k;
       if (!v) { gen++; hidden = false; show(false); return; }
       if (fresh) {
-        gen++; hidden = false; api.saved = false; q('#scStop').value = ''; shown = events().length; dress();
+        gen++; hidden = false; shown = events().length; dress();
         show(true);
         if (v.end) phase('credits');
         else if (mins(Date.now()) < 2) intro(); else phase('play');
       } else if (v.end && !prev.end) {
         gen++; hidden = false; shown = events().length; root.classList.remove('lit'); show(true); phase('credits');
-      } else if (v.end) shown = events().length;
-      else if (hidden) shown = events().length;
+      } else if (v.end || hidden) shown = events().length;
       else if (root.dataset.phase === 'play') flash();
       if (prev && !fresh && (prev.hero !== v.hero || prev.logo !== v.logo || prev.name !== v.name)) dress();
       if (on()) draw();
     },
-    reopen() { if (!s || !hidden) return; hidden = false; shown = events().length; show(true); phase('play'); draw(); },
+    reopen() { if (!s || !hidden) return; hidden = false; shown = events().length; show(true); phase('play'); },
     relang() { if (!root) return; statics(); if (s) draw(); },
   };
   return api;

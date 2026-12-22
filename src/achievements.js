@@ -65,4 +65,4 @@ function createReader({ read = f => fs.readFileSync(f), stat = f => fs.statSync(
   };
 }
 
-module.exports = { parseBinaryKV, listAchievements, createReader };
+module.exports = { listAchievements, createReader };

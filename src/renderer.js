@@ -417,6 +417,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !state.full) return;
   if (!$('settings').hidden || document.querySelector('#pLib.on, #pRoll.on')) return;
   window.desk.setFull(false);
+  e.stopPropagation();                    // one Esc, one step: the scene under it stays
 }, true);
 
 // resize grip (transparent windows have no native resize border)
@@ -468,6 +469,7 @@ function applySettings(pub, first) {
   onSteam(init.steamState);
   Play.setNews(state.cache.mygames?.data?.news);
   window.desk.onSteamState(onSteam);
+  Scene.onHide = () => Play.resume();
   Scene.update(init.scene || null);
   window.desk.onScene?.(v => Scene.update(v));
   // a collapsed widget has no room for the scene: expand it first
