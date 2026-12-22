@@ -308,11 +308,11 @@ async function pollSteam() {
 }
 
 // ---------- Second screen (scenehost.js, scene.js) ----------
-const NOTES_FILE = path.join(app.getPath('userData'), 'notes.json');
+const jsonStore = name => { const f = path.join(app.getPath('userData'), name); return { load: () => readJson(f, {}), save: all => writeJson(f, all) }; };
 const sceneHost = require('./scenehost').createSceneHost({
   ctx: () => ({ enabled: cfg.scene, background: cfg.background, games: cache.steamlib?.data?.games || [], steam: steam?.path, user: account()?.accountId, lang: cfg.steam.l }),
   send: v => { if (win && !win.isDestroyed()) win.webContents.send('scene', v); },
-  notes: { load: () => readJson(NOTES_FILE, {}), save: all => writeJson(NOTES_FILE, all) },
+  notes: jsonStore('notes.json'), rarity: jsonStore('rarity.json'),
 });
 ipcMain.on('scene-close', () => sceneHost.dismiss());
 ipcMain.on('scene-note', (_e, id, text) => sceneHost.note(id, text));

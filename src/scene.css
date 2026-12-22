@@ -54,7 +54,7 @@ body.scene-min .scene-btn { display: block; }
 .scene img.none { background: var(--sc); }
 .scene[data-phase=flash] .sc-ach { opacity: 1; }
 .scene[data-phase=flash] .sc-ach img { animation: sc-pop .7s var(--e) both; }
-.scene[data-phase=flash] .sc-ach div { animation: sc-slide .8s .12s var(--e) both; }
+.scene[data-phase=flash] .sc-what { animation: sc-slide .8s .12s var(--e) both; }
 @keyframes sc-pop { from { transform: scale(1.7); opacity: 0; } }
 @keyframes sc-slide { from { transform: translateX(-40px); opacity: 0; } }
 

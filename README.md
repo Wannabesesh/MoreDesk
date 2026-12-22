@@ -35,7 +35,8 @@ Press **Win+G** from anywhere and it opens full screen, controller-style: arrows
 ![PLAY mode](docs/screenshots/play.png)
 
 **Second screen.** Start a game and the widget becomes its scene: the art, how long you've been playing, and a
-line of the evening where new achievements land as you unlock them. Close the game and it rolls the credits and asks
+line of the evening where new achievements land as you unlock them. Rare ones arrive in gold, and the ones fewer than
+2% of players have get a crown. Close the game and it rolls the credits and asks
 where you stopped; next time it reminds you. Something that is always running, like a desktop companion? Mark it as
 a background app in PLAY and it won't count as playing. The scene can be minimized, or turned off in settings.
 
@@ -86,6 +87,7 @@ MoreDesk has no accounts, no analytics and no servers of its own.
 - **Network requests** go only to public services, without any login: the news sites' RSS feeds, the Steam
   store and its image servers, GitHub, Hugging Face and Hacker News. For the patch notes, the IDs of the
   ~10 games you played last are sent to Steam's public news API (just the game IDs, nothing about you).
+  While the second screen is on, the ID of the running game goes to Steam's public achievement statistics.
   News pictures load from the news sites themselves. The installer build also checks GitHub for updates.
 - Settings, your "where did you stop" notes and a small cache live in `%APPDATA%\MoreDesk`. Delete the folder and it's like the first run.
 

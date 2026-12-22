@@ -30,7 +30,7 @@ function parseBinaryKV(b) {
 // new games have their icons only here, not under the older steamcommunity/public/images
 const ICON = (app, f) => /^[\w-]+\.(jpg|png)$/i.test(f || '') ? `https://shared.steamstatic.com/community_assets/images/apps/${app}/${f}` : null;
 
-// every achievement of the game: [{ name, desc, icon, at }], at = unlock time in ms, 0 = locked
+// every achievement of the game: [{ key, name, desc, icon, at }]; key = Steam's internal name, at = unlock time in ms, 0 = locked
 function listAchievements(schemaBuf, statsBuf, app, lang = 'english') {
   const root = b => Object.values(parseBinaryKV(b))[0] || {};
   const schema = root(schemaBuf).stats || {}, user = statsBuf ? root(statsBuf) : {};
@@ -41,7 +41,7 @@ function listAchievements(schemaBuf, statsBuf, app, lang = 'english') {
     const u = user[sid] || {};
     for (const [bit, a] of Object.entries(s.bits)) {
       const on = ((u.data || 0) >>> +bit) & 1, d = (a && a.display) || {};
-      out.push({ name: text(d.name), desc: text(d.desc), icon: ICON(app, d.icon), at: on ? (u.AchievementTimes?.[bit] || 1) * 1000 : 0 });
+      out.push({ key: String(a?.name ?? '').toLowerCase(), name: text(d.name), desc: text(d.desc), icon: ICON(app, d.icon), at: on ? (u.AchievementTimes?.[bit] || 1) * 1000 : 0 });
     }
   }
   return out;

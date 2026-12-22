@@ -5,18 +5,24 @@
 window.Scene = (() => {
   const t = (k, v) => window.I18N.t(k, v), MIN = 60e3, H0 = 508, PAD = 40;
   const PIN_GAP = 54, LABEL_GAP = 122;         // closer achievements share one medal (labels in the credits alternate sides)
+  const RARE = 10, TOP = 2;                    // % of players: below = gold medal, below = the crown
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
   const css = u => `url("${String(u).replace(/["\\\n]/g, encodeURIComponent)}")`;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   let root, box, q;                            // the markup, built on the first scene
   let s = null, key = null, hidden = false;    // what main sent, its session (game and start), minimized by hand
-  let shown = 0, busy = false, gen = 0;        // achievements already on the line; a flash is running; bumped to cancel what is running
+  let shown = 0, gen = 0, busy = null;         // achievements already on the line; bumped to cancel what is running; the gen whose flash is running
   let W = 1808, span = 60, drift = 0, timers = [];   // line width in px and in minutes, art movement
 
   const clock = ms => new Date(ms).toLocaleTimeString(window.I18N.locale(), { hour: '2-digit', minute: '2-digit' });
   const events = () => (s.ach ? s.ach.events : []);
   const now = () => s.end || Math.max(Date.now(), s.since);
+  const tier = e => e.pct == null ? 0 : e.pct < TOP ? 2 : e.pct < RARE ? 1 : 0;
+  const pct = p => (p / 100).toLocaleString(window.I18N.locale(), { style: 'percent', maximumFractionDigits: 1 });
+  const rarest = list => list.reduce((a, b) => (b.pct ?? 101) < (a.pct ?? 101) ? b : a);
+  // of several achievements the rarest one speaks, among ordinary ones the last
+  const face = list => { const r = rarest(list); return tier(r) ? r : list.at(-1); };
   const mins = ms => Math.max(0, (ms - s.since) / MIN);
   const x = ms => Math.min(1, mins(ms) / span) * W;
 
@@ -28,7 +34,12 @@ window.Scene = (() => {
         <div class="sc-top"><button data-sc="bg"></button><button data-sc="min"></button><span class="sc-clock"></span></div>
         <div class="sc-tally"></div>
         <div class="sc-now"><div class="sc-time"></div><p class="sc-note"></p></div>
-        <div class="sc-ach" aria-live="polite"><img alt=""><div><b></b><p></p></div></div>
+        <div class="sc-sweep"></div>
+        <div class="sc-ach" aria-live="polite">
+          <div class="sc-medal"><div class="sc-rays"></div><span class="sc-ring"></span><span class="sc-ring"></span><img alt="">${window.SceneFx.crown(true)}</div>
+          <div class="sc-what"><b></b><p></p><span class="sc-pct"></span></div>
+        </div>
+        <div class="sc-dots"></div><canvas class="sc-fx" width="0" height="0"></canvas>
         <div class="sc-line"><div class="sc-rail"></div><div class="sc-fill"></div><div class="sc-ticks"></div><div class="sc-head"></div><div class="sc-pins"></div></div>
         <form class="sc-end"><label for="scStop"></label><input id="scStop" maxlength="200" autocomplete="off" spellcheck="false"><button></button><button type="button" data-sc="close"></button></form>
       </div>`;
@@ -62,7 +73,7 @@ window.Scene = (() => {
   // laid out for a 508 px tall strip and scaled to the widget
   function fit() {
     const w = root.clientWidth, h = root.clientHeight, k = Math.min(1.6, h / H0, w / 1000), iw = w / k, ih = h / k;
-    box.style.cssText = `width:${iw}px;height:${ih}px;transform:scale(${k});--lift:${-(ih - 76 - ih * .53)}px`;
+    box.style.cssText = `width:${iw}px;height:${ih}px;transform:scale(${k});--lift:${-(ih - 76 - ih * .53)}px;--w:${iw}px`;
     W = iw - 2 * PAD;
   }
   const on = () => !!root && !root.hidden;
@@ -85,8 +96,8 @@ window.Scene = (() => {
     q('.sc-fill').style.transform = `scaleX(${x(now()) / W})`;
     q('.sc-head').style.transform = `translateX(${x(now())}px)`;
     html(q('.sc-pins'), clusters(end ? LABEL_GAP : PIN_GAP).map((c, i) => {
-      const n = c.items.length, e = c.items.at(-1);
-      return `<div class="sc-pin ${i % 2 ? 'up' : 'dn'}" style="--i:${i};transform:translateX(${Math.max(24, Math.min(W - 24, x(c.at)))}px)" title="${esc(c.items.map(z => z.name).join('\n'))}">${pic(e)}${n > 1 ? `<i>${n}</i>` : ''}<div><b>${esc(e.name)}</b><span>${n > 1 ? `${t('scene.more', { n: n - 1 })} · ` : ''}${clock(c.at)}</span></div></div>`;
+      const n = c.items.length, e = face(c.items), r = tier(e);
+      return `<div class="sc-pin ${i % 2 ? 'up' : 'dn'}${['', ' rare', ' rare top'][r]}" style="--i:${i};transform:translateX(${Math.max(24, Math.min(W - 24, x(c.at)))}px)" title="${esc(c.items.map(z => z.name).join('\n'))}">${pic(e)}${r === 2 ? window.SceneFx.crown() : ''}${n > 1 ? `<i>${n}</i>` : ''}<div><b>${esc(e.name)}</b><span>${r ? `${pct(e.pct)} · ` : ''}${n > 1 ? `${t('scene.more', { n: n - 1 })} · ` : ''}${clock(c.at)}</span></div></div>`;
     }).join(''));
     // whole hours on the line; a hint of the start time at the left edge
     let ticks = `<span class="first">${clock(s.since)}</span>`;
@@ -100,8 +111,9 @@ window.Scene = (() => {
     if (end) {
       const day = new Date(s.since).toLocaleDateString(window.I18N.locale(), { weekday: 'long', day: 'numeric', month: 'long' });
       html(q('.sc-note'), `<b>${esc(title())}</b> · ${esc(day[0].toUpperCase() + day.slice(1))}, ${clock(s.since)} – ${clock(s.end)}`);
-      const n = events().length;
-      html(q('.sc-tally'), n ? `<b>${t('scene.gained', { n })}</b>${t('scene.total', { n: s.ach.before + n, all: s.ach.total })}` : '');
+      const n = events().length, r = n && rarest(events());
+      html(q('.sc-tally'), n ? `<b>${t('scene.gained', { n })}</b>${t('scene.total', { n: s.ach.before + n, all: s.ach.total })}${
+        r.pct == null ? '' : `<span class="sc-rarest${tier(r) ? ' gold' : ''}">${esc(t('scene.rarest', { name: r.name, p: pct(r.pct) }))}</span>`}` : '');
     } else html(q('.sc-note'), s.note ? `<b>${t('scene.last')}</b> ${esc(s.note)}` : '');
   }
   const title = () => s.name || t('play.gameN', { id: s.id });
@@ -116,26 +128,57 @@ window.Scene = (() => {
     im.onerror = name; im.src = s.logo; l.replaceChildren(im);
   }
 
+  // very rare: as many dots as players it takes to find one who has it; the gold one is you
+  function dots(p) {
+    const n = Math.min(1000, Math.round(100 / Math.max(p, .1))), cols = Math.min(n, 100), you = Math.round(n * .63), el = q('.sc-dots');
+    el.style.setProperty('--cols', cols); el.classList.toggle('many', n > cols);
+    el.innerHTML = Array.from({ length: n }, (_, i) => `<i${i === you ? ' class="you"' : ''} style="--n:${(i % cols) / cols}"></i>`).join('');
+    return el.children[you];
+  }
+  // where an element's center is inside .sc-in, in its own (unscaled) pixels
+  function center(el) {
+    const a = el.getBoundingClientRect(), b = box.getBoundingClientRect(), k = b.width / box.offsetWidth;
+    return { x: (a.x + a.width / 2 - b.x) / k, y: (a.y + a.height / 2 - b.y) / k };
+  }
+  const LIT = [420, 1300, 1900], STAY = [4600, 4600, 6200];          // ms by tier: the art is lit, then the medal stays
+  function fill(e, more) {
+    const r = tier(e), im = q('.sc-ach img'), what = q('.sc-what'), name = q('.sc-what b');
+    im.className = e.icon ? '' : 'none'; im.src = e.icon || BLANK;
+    name.textContent = e.name;
+    q('.sc-what p').textContent = more ? t('scene.moreAch', { n: more }) : e.desc;
+    q('.sc-pct').textContent = e.pct == null ? '' : e.pct < .1 ? t('scene.pctTiny', { p: pct(.1) })
+      : r === 2 ? t('scene.pctTop', { n: Math.round(100 / e.pct) }) : t(r ? 'scene.pctRare' : 'scene.pct', { p: pct(e.pct) });
+    root.dataset.tier = r;
+    name.style.fontSize = '';
+    if (r === 2) for (const px of [96, 80, 66, 54, 44]) if (what.offsetHeight > 236) name.style.fontSize = `${px}px`;   // a long title still fits beside the medal
+    return r;
+  }
+  function effects(r, e) {
+    const m = center(q('.sc-medal img')), size = [box.offsetWidth, box.offsetHeight], fx = q('.sc-fx');
+    if (r === 1) window.SceneFx.sparks(fx, ...size, [{ at: 260, ...m, n: 70, speed: 620 }]);
+    if (r === 2) window.SceneFx.sparks(fx, ...size, [
+      { at: 1100, x: m.x, y: m.y - 112, n: 230, speed: 1050, embers: 5600 },       // the crown hits the medal
+      { at: 2900, ...center(dots(e.pct)), n: 80, speed: 520 }]);
+  }
+
   // new achievements: the art lights up, the big medal takes the clock's place, then drops onto the line
   async function flash() {
-    if (busy) return; busy = true;
-    const my = gen;
+    if (busy === gen) return;
+    const my = busy = gen;
     try {
       while (my === gen && s && !s.end && shown < events().length) {
-        const list = events(), e = list.at(-1), n = list.length - shown - 1;
-        const im = q('.sc-ach img'); im.className = e.icon ? '' : 'none'; im.src = e.icon || BLANK;
-        q('.sc-ach b').textContent = e.name;
-        q('.sc-ach p').textContent = n ? t('scene.moreAch', { n }) : e.desc;
-        const upTo = list.length;
-        phase('flash'); root.classList.add('lit'); await wait(420); root.classList.remove('lit');
+        const list = events().slice(shown), upTo = shown + list.length, e = face(list), r = fill(e, list.length - 1);
+        effects(r, e);                                 // measured before the entrance animations move things
+        phase('flash'); root.classList.add('lit'); await wait(LIT[r]); root.classList.remove('lit');
         if (my !== gen) return;
-        await wait(4600); if (my !== gen) return;
+        await wait(STAY[r]); if (my !== gen) return;
+        const from = center(q('.sc-medal img')), size = q('.sc-medal img').offsetWidth;
         shown = upTo; phase('play'); draw();
         const c = clusters(PIN_GAP).at(-1), pin = q('.sc-pins').lastChild?.firstChild;
-        if (pin) pin.animate([{ transform: `translate(${69 - x(c.at)}px,${223 - (box.offsetHeight - 76)}px) scale(${138 / 48})` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.5,0,.2,1)' });
+        if (pin) pin.animate([{ transform: `translate(${from.x - PAD - x(c.at)}px,${from.y - (box.offsetHeight - 76)}px) scale(${size / 48})` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.5,0,.2,1)' });
         await wait(1100);
       }
-    } finally { busy = false; }
+    } finally { if (busy === my) busy = null; }
   }
 
   async function intro() {
@@ -147,6 +190,7 @@ window.Scene = (() => {
   function show(v) {
     root.hidden = !v; document.body.classList.toggle('scene-on', v); document.body.classList.toggle('scene-min', !v && hidden);
     timers.forEach(clearInterval); timers = [];
+    window.SceneFx.stop(q('.sc-fx'));
     if (!v) { api.onHide?.(); return; }
     fit(); draw();
     timers = [setInterval(draw, 10e3), setInterval(() => {

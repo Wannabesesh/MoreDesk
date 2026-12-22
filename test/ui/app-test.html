@@ -189,6 +189,19 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
     const flashed = sc.dataset.phase === 'flash' && sq('.sc-ach b').textContent === '<b>New</b>' && sc.querySelectorAll('.sc-pin').length === 2;
     await wait(6500);
     R.sceneFlash = (flashed && sc.dataset.phase === 'play' && sc.querySelectorAll('.sc-pin').length === 3) ? 'PASS' : 'FAIL ' + flashed + ' ' + sc.dataset.phase;
+    // rare achievements: gold, then the crown; of several that come together the rarest one speaks
+    subs.scene(null); await wait(50);
+    subs.scene(st([ev('Plain', 50)])); await wait(200);
+    subs.scene(st([ev('Plain', 50), { ...ev('Gold', 1), pct: 6.6 }, { ...ev('Usual', 0), pct: 40 }])); await wait(200);
+    const gold = sc.dataset.tier === '1' && sq('.sc-ach b').textContent === 'Gold' && /6[.,]6/.test(sq('.sc-pct').textContent) && getComputedStyle(sq('.sc-medal .sc-crown')).animationName === 'none';
+    await wait(7500);
+    R.sceneRare = (gold && sc.querySelectorAll('.sc-pin.rare').length === 1 && !sq('.sc-pin svg')) ? 'PASS' : 'FAIL ' + gold + ' ' + sc.dataset.tier + sq('.sc-pct').textContent;
+    subs.scene(null); await wait(50); subs.scene(st([ev('Plain', 50)])); await wait(200);
+    subs.scene(st([ev('Plain', 50), { ...ev('Gold', 3), pct: 6.6 }, { ...ev('A very long achievement title that would never fit in one line of the strip, not even in two or three', 0), pct: 1.4 }])); await wait(3300);
+    const n = sc.querySelectorAll('.sc-dots i').length, fits = sq('.sc-what').offsetHeight <= 240;
+    const crown = sc.dataset.tier === '2' && n === 71 && sc.querySelectorAll('.sc-dots .you').length === 1 && /71/.test(sq('.sc-pct').textContent) && getComputedStyle(sq('.sc-medal .sc-crown')).animationName === 'sc-crown';
+    await wait(8500);
+    R.sceneCrown = (crown && fits && sq('.sc-pin.top svg')) ? 'PASS' : 'FAIL ' + [crown, fits, n, sc.dataset.tier, sq('.sc-pct').textContent, sq('.sc-what').offsetHeight];
     subs.scene(st([{ ...old[0], icon: 'file:///C:/no/such.jpg' }])); await wait(400);
     const pi = sq('.sc-pin img');
     R.sceneIconFallback = (pi && pi.className === 'none' && pi.complete && pi.naturalWidth === 1) ? 'PASS' : 'FAIL ' + (pi && pi.outerHTML.slice(0, 80));
