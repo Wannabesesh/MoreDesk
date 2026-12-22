@@ -271,31 +271,80 @@ const broadcast = (...a) => { for (const w of [win, bigWin]) if (w && !w.isDestr
 const refreshAll = force => Promise.all(Object.keys(SOURCES).map(k => refresh(k, force)));
 
 // ---------- Steam: running game and downloads (PLAY), every 5 s, read-only ----------
-let steamState = { running: null, downloads: [] }, steamJson = '', runSince = {}, firstPoll = true;
+let steamState = { running: null, ids: [], downloads: [] }, steamJson = '', runSince = {}, firstPoll = true, mainId = null;
 async function pollSteam() {
-  if (!steam || !cfg.modes.play) return;
+  if (!steam || !cfg.modes.play) { if (scene) { scene = null; sceneJson = 'null'; broadcast('scene', null); } return; }
   let s;
   try { s = await require('./steamstate').readState({ steam: steam.path }); } catch { return; }
-  if (s.running) {
-    const id = s.running.id;
+  const prevIds = Object.keys(runSince).map(Number), since = {};
+  for (const id of s.ids) {
     if (!runSince[id]) {
-      let since = Date.now();
+      let at = Date.now();
       // the app started in the middle of a game: take the launch time from Steam if it is recent
       if (firstPoll) try {
         const lc = require('./steamlib').readLocalConfig(localconfig())[id];
-        if (lc && lc.last && Date.now() / 1000 - lc.last < 86400) since = lc.last * 1000;
+        if (lc && lc.last && Date.now() / 1000 - lc.last < 86400) at = lc.last * 1000;
       } catch {}
-      runSince = { [id]: since };
+      runSince[id] = at;
     }
-    s.running.since = runSince[id];
-  } else runSince = {};
-  firstPoll = false;
+    since[id] = runSince[id];
+  }
+  runSince = since; firstPoll = false;
+  // background games (companions) do not count as playing: no scene, no pause of the launcher, no reminders
+  mainId = pickMain(s.ids, { background: cfg.background, prev: mainId, prevIds, last: s.running?.id || 0 });
+  s.running = mainId ? { id: mainId, since: runSince[mainId] } : null;
   const tm = playTimer.tick({ now: Date.now(), running: !!s.running, since: s.running?.since, limitMin: cfg.playLimit, nudges: cfg.nudges });
   for (const kind of [tm.event, ...tm.nudges]) if (kind) queueToast(kind, tm.playedMs);
   s.timer = tm.leftMs == null ? null : { leftMin: Math.ceil(tm.leftMs / 60e3) };
   const j = JSON.stringify(s);
   if (j !== steamJson) { steamJson = j; steamState = s; broadcast('steamstate', s); }
+  pollScene(s.running);
 }
+
+// ---------- Second screen: the widget becomes the running game's scene, then its credits (scene.js) ----------
+const { pickMain, createSessions } = require('./session');
+const sessions = createSessions(), readAchievements = require('./achievements').createReader();
+const NOTES_FILE = path.join(app.getPath('userData'), 'notes.json');
+let notes = readJson(NOTES_FILE, {}), scene = null, sceneJson = 'null';
+const looks = new Map();
+// the art's accent and how to show the logo on dark; the paths come from our own library scan
+function lookOf(g) {
+  const key = `${g.hero}|${g.logo}`;
+  if (looks.has(key)) return looks.get(key);
+  const A = require('./accent'), px = (u, width) => {
+    const im = u && u.startsWith('file:///') ? nativeImage.createFromPath(require('url').fileURLToPath(u)) : null;
+    if (!im || im.isEmpty()) return null;
+    const sm = im.resize({ width, quality: 'good' }), z = sm.getSize();
+    return [sm.toBitmap(), z.width, z.height];
+  };
+  const look = { acc: null, tone: '' };
+  try { const p = px(g.hero || g.header, 64); if (p) look.acc = A.pickSceneAccent(...p); } catch {}
+  try { const p = px(g.logo, 80); if (p) look.tone = A.logoTone(...p); } catch {}
+  looks.set(key, look);
+  return look;
+}
+function pollScene(run) {
+  const s = sessions.tick({ now: Date.now(), running: run, background: cfg.background });
+  let v = null;
+  if (s && cfg.scene) {
+    const g = cache.steamlib?.data?.games?.find(x => x.id === s.id) || { id: s.id, name: null };
+    const ach = account() ? readAchievements({ steam: steam.path, user: account().accountId, app: s.id, since: s.since, lang: cfg.steam.l }) : null;
+    v = { ...s, name: g.name, hero: g.hero || g.header || null, logo: g.logo || null, ...lookOf(g), ach, note: notes[s.id]?.text || '' };
+  }
+  const j = JSON.stringify(v);
+  if (j === sceneJson) return;
+  sceneJson = j; scene = v;
+  if (win && !win.isDestroyed()) win.webContents.send('scene', v);
+}
+const endScene = () => { sessions.dismiss(); pollScene(steamState.running); };
+ipcMain.on('scene-close', endScene);
+ipcMain.on('scene-note', (_e, id, text) => {
+  if (!Number.isInteger(id) || typeof text !== 'string') return;
+  const v = text.trim().slice(0, 200);
+  if (v) notes[id] = { text: v, at: Date.now() };
+  writeJson(NOTES_FILE, notes);
+  endScene();
+});
 
 // ---------- Reminders over the game (PLAY): break, water, stretch. They only remind, the game is never touched ----------
 const { createPlayTimer, pickPhrase } = require('./playtimer');
@@ -375,11 +424,12 @@ async function setSettings(patch) {
     keys.forEach(k => refresh(k, true));
   } else if (changed('modes')) refreshAll(false);
   if (changed('adultTrailers') || changed('trailers')) trailerCache.clear();
+  if (changed('background') || changed('scene') || changed('modes')) pollSteam();
   broadcast('settings', publicSettings());
   return publicSettings();
 }
 
-ipcMain.handle('init', () => ({ cache, steamState, ...publicSettings() }));
+ipcMain.handle('init', () => ({ cache, steamState, scene, ...publicSettings() }));
 ipcMain.handle('settings-set', (_e, patch) => setSettings(patch && typeof patch === 'object' ? patch : {}));
 // "Steam is on another drive": let the user point at the folder; it must contain steamapps
 ipcMain.handle('steam-pick', async () => {

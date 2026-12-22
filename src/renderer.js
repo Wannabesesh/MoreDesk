@@ -446,8 +446,9 @@ function applySettings(pub, first) {
   state.settings = s;
   window.I18N.setLang(s.lang);
   setOpacity(s.opacity);
+  Scene.background = s.background || []; Play.setBackground(Scene.background);
   if (first) return;
-  if (prevLang !== s.lang) { applyStatic(); tickClock(); setCollapsed(state.collapsed, false); showFull(!!state.full); setMode(state.prefs.mode, false); Play.relang(); }
+  if (prevLang !== s.lang) { applyStatic(); tickClock(); setCollapsed(state.collapsed, false); showFull(!!state.full); setMode(state.prefs.mode, false); Play.relang(); Scene.relang(); }
   else if (prevModes !== JSON.stringify(s.modes)) setMode(state.prefs.mode, true);
   if (prevTrailers !== s.trailers) Play.reloadTrailer();
 }
@@ -467,6 +468,9 @@ function applySettings(pub, first) {
   onSteam(init.steamState);
   Play.setNews(state.cache.mygames?.data?.news);
   window.desk.onSteamState(onSteam);
+  Scene.update(init.scene || null);
+  window.desk.onScene?.(v => Scene.update(v));
+  Play.onNowClick = () => Scene.reopen();
   setMode(state.prefs.mode, false);
   SettingsUI.init(init);
   window.desk.onSettings(pub => { applySettings(pub); SettingsUI.update(pub); });

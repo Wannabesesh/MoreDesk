@@ -87,6 +87,7 @@ window.SettingsUI = (() => {
         el('output', {}, `${Math.round(op * 100)}%`))),
       row(t('set.display'), displayCtl()),
       row(t('set.hotkey'), ...hotkeyCtl()),
+      S().modes.play ? row(t('set.scene'), toggle(S().scene !== false, t('set.sceneOn'), v => set({ scene: v }), t('set.sceneHint'))) : null,
       S().modes.play ? row(t('set.playLimit'), ...limitCtl()) : null,
       S().modes.play ? row(t('set.nudges'), el('div', { class: 'stogs' },
         toggle(S().nudges.water, t('set.nudgeWater'), v => set({ nudges: { ...S().nudges, water: v } })),

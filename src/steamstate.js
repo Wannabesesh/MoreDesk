@@ -31,18 +31,39 @@ function parseProgress(text) {
 }
 
 // RunningAppID: read directly with RegGetValueW (koffi) instead of spawning reg.exe every 5 s; reg.exe is the fallback
-let regGet = null;
+let regGet = null, regRunning = null;
 try {
   const koffi = require('koffi');
   const advapi = koffi.load('advapi32.dll');
   const fn = advapi.func('long __stdcall RegGetValueW(intptr hkey, str16 sub, str16 value, uint32 flags, void *type, _Out_ uint32 *data, _Inout_ uint32 *size)');
   const HKCU = 0x80000001, RRF_RT_REG_DWORD = 0x10;
+  // every running game has Apps\<id>\Running = 1; RunningAppID only names one of them
+  const open = advapi.func('long __stdcall RegOpenKeyExW(intptr hkey, str16 sub, uint32 opt, uint32 sam, _Out_ intptr *out)');
+  const next = advapi.func('long __stdcall RegEnumKeyExW(intptr hkey, uint32 i, _Out_ uint16 *name, _Inout_ uint32 *len, void *a, void *b, void *c, void *d)');
+  const close = advapi.func('long __stdcall RegCloseKey(intptr hkey)');
+  const APPS = 'Software\\Valve\\Steam\\Apps';
+  regRunning = () => {
+    const h = [0], ids = [];
+    if (open(HKCU, APPS, 0, 0x20019, h) !== 0) return ids;     // KEY_READ
+    try {
+      for (let i = 0; i < 20000; i++) {
+        const name = new Uint16Array(64), len = [64];
+        if (next(h[0], i, name, len, null, null, null, null) !== 0) break;
+        const id = String.fromCharCode(...name.subarray(0, len[0])), d = [0], sz = [4];
+        if (/^\d+$/.test(id) && fn(HKCU, `${APPS}\\${id}`, 'Running', RRF_RT_REG_DWORD, null, d, sz) === 0 && d[0]) ids.push(+id);
+      }
+    } finally { close(h[0]); }
+    return ids;
+  };
   regGet = () => { const d = [0], sz = [4]; const r = fn(HKCU, 'Software\\Valve\\Steam', 'RunningAppID', RRF_RT_REG_DWORD, null, d, sz); return r === 0 ? d[0] : 0; };
 } catch {}
 const regQuery = () => new Promise((res, rej) =>
   execFile('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'RunningAppID'], { windowsHide: true, timeout: 4000 },
     (e, out) => e ? rej(e) : res(parseRunningAppId(out))));
 const readRunningAppId = async () => { if (regGet) { try { return regGet(); } catch {} } return regQuery(); };
+
+// With RunningAppID = 0 the flags are not trusted: Steam that was killed leaves them behind.
+const readRunningIds = async last => { let ids = []; if (last && regRunning) try { ids = regRunning(); } catch {} return ids; };
 
 const RESCAN = 30000;                    // with nothing downloading, rescan manifests at most every 30 s
 const defaultCache = {};
@@ -63,15 +84,15 @@ async function scanDownloads(steam, fsp) {
   return downloads;
 }
 
-async function readState({ steam = STEAM, running = readRunningAppId, fsp = fs.promises, now = Date.now(), cache = defaultCache } = {}) {
-  let run = null;
-  try { const id = await running(); if (id) run = { id }; } catch {}
+async function readState({ steam = STEAM, running = readRunningAppId, runningIds = readRunningIds, fsp = fs.promises, now = Date.now(), cache = defaultCache } = {}) {
+  let run = null, ids = [];
+  try { const id = await running(); if (id) { run = { id }; ids = [...new Set([id, ...await runningIds(id)])]; } } catch {}
   let downloads = cache.downloads;
   if (!downloads || downloads.length || now - (cache.at || 0) >= RESCAN) {
     downloads = await scanDownloads(steam, fsp);
     cache.downloads = downloads; cache.at = now;
   }
-  return { running: run, downloads };
+  return { running: run, ids, downloads };
 }
 
-module.exports = { parseRunningAppId, parseProgress, readState, readRunningAppId };
+module.exports = { parseRunningAppId, parseProgress, readState, readRunningAppId, readRunningIds };

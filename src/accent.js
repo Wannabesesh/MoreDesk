@@ -43,4 +43,30 @@ function pickAccent(buf, w, h) {
   return { acc, ink: lum(acc) > .3 ? hsl2hex(hh, .5, .07) : '#ffffff' };
 }
 
-module.exports = { pickAccent };
+// Accent for the second screen: one thin line on a dark picture, so a small but vivid spot of color is enough
+// (the red of a mostly grey cover). Hues are weighted by chroma squared; null = truly colorless art.
+function pickSceneAccent(buf, w, h) {
+  const wt = new Float64Array(BINS), C = Array.from({ length: BINS }, () => [0, 0, 0]);
+  for (let i = 0; i < w * h; i++) {
+    const c = [buf[i * 4 + 2] / 255, buf[i * 4 + 1] / 255, buf[i * 4] / 255], [hh, s, l] = rgb2hsl(...c);
+    if (s < .3 || l < .15 || l > .88) continue;
+    const k = Math.floor(hh / (360 / BINS)) % BINS, v = (Math.max(...c) - Math.min(...c)) ** 2;
+    wt[k] += v; c.forEach((x, j) => { C[k][j] += x * v; });
+  }
+  if (wt.reduce((a, x) => a + x, 0) / (w * h) < .002) return null;
+  const best = wt.indexOf(Math.max(...wt)), [hh, s] = rgb2hsl(...C[best].map(x => x / wt[best]));
+  return hsl2hex(hh, Math.max(s, .85), .61);
+}
+
+// How a game's logo must be treated on dark: 'ink' = dark grey, paint it light; 'dim' = dark but colored, brighten; '' = fine
+function logoTone(buf, w, h) {
+  let n = 0, lm = 0, sat = 0;
+  for (let i = 0; i < w * h; i++) {
+    const a = buf[i * 4 + 3]; if (a < 128) continue;
+    const c = [buf[i * 4 + 2], buf[i * 4 + 1], buf[i * 4]].map(x => Math.min(255, x * 255 / a));   // the bitmap is premultiplied
+    n++; lm += .3 * c[0] + .59 * c[1] + .11 * c[2]; sat += Math.max(...c) - Math.min(...c);
+  }
+  return !n || lm / n >= 60 ? '' : sat / n < 30 ? 'ink' : 'dim';
+}
+
+module.exports = { pickAccent, pickSceneAccent, logoTone };

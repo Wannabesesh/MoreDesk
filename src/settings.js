@@ -20,6 +20,8 @@ function defaults({ locale = 'en-US', country = '', portable = false } = {}) {
     steam: { path: null, accountId: null, cc, l: lang === 'ru' ? 'russian' : 'english' },   // path: picked by hand, else auto
     adultTrailers: false,
     trailers: 1080,               // background video in PLAY: max height, 0 = off
+    scene: true,                  // the second screen: the widget becomes the running game's scene
+    background: [],               // app ids that do not count as playing (desktop companions, wallpapers)
     playLimit: 0,                 // minutes of play before a break reminder; 0 = off
     nudges: { water: false, stretch: false },   // hourly reminders while gaming
     sources: {},                  // source id -> enabled (missing = default for the language)
@@ -43,6 +45,7 @@ function merge(base, patch) {
     else if (k === 'path') out[k] = p === null || typeof p === 'string' ? p : b;
     else if (k === 'display' || k === 'accountId') out[k] = p === null || typeof p === 'number' || typeof p === 'string' ? p : b;
     else if (k === 'trailers') out[k] = [0, 480, 720, 1080].includes(p) ? p : b;
+    else if (k === 'background') out[k] = Array.isArray(p) ? [...new Set(p.filter(n => Number.isInteger(n) && n > 0))].slice(0, 200) : b;
     else if (k === 'playLimit') out[k] = Number.isFinite(p) ? Math.min(24 * 60, Math.max(0, Math.round(p))) : b;
     else if (k === 'opacity') out[k] = Number.isFinite(p) ? Math.min(1, Math.max(0.2, p)) : b;
     else if (isObj(b)) out[k] = merge(b, p);

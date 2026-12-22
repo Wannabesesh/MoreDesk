@@ -35,9 +35,13 @@ window.Play = (() => {
   };
   const needsDownload = g => { const d = dlOf(g); return !!(d && !(d.flags & 4)); };   // not playable yet
   const dlOf = g => g && steam.downloads.find(d => d.id === g.id);
-  const isRun = g => !!(g && steam.running && steam.running.id === g.id);
+  // several games can run at once; steam.running is the one being played, without the background ones
+  const isRun = g => !!(g && (steam.ids.includes(g.id) || steam.running?.id === g.id));
+  let background = [];
+  const isBg = g => background.includes(g.id);
   const pills = g => [
-    isRun(g) && `<span class="pp run">${t('play.inGame')}</span>`,
+    isRun(g) && !isBg(g) && `<span class="pp run">${t('play.inGame')}</span>`,
+    (isRun(g) || isBg(g)) && `<button class="pp bg${isBg(g) ? ' on' : ''}" data-act="bg" title="${t('scene.backgroundHint')}">${isBg(g) ? t('play.isBg') : t('play.makeBg')}</button>`,
     dlOf(g) ? `<span class="pp dl">${dlLabel(dlOf(g))}</span>`
       : g.inst ? `<span class="pp ok">${t('play.installed')}</span>` : `<span class="pp">${t('play.notInstalled')}</span>`,
     `<span class="pp">${esc(g.col)}</span>`, `<span class="pp">${ago(g.last)}</span>`,
@@ -78,7 +82,7 @@ window.Play = (() => {
     if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
   }
   let vgen = 0;                                  // generation: any stop makes an in-flight trailer request stale
-  const canPlay = g => !!(g && cur === g && vid && hover && active && !document.hidden && !steam.running && !rolling && !launching
+  const canPlay = g => !!(g && cur === g && vid && hover && active && !document.hidden && !document.body.classList.contains('scene-on') && !steam.running && !rolling && !launching
     && !libEl.classList.contains('on') && !q('#shell').classList.contains('collapsed'));
   function stopVideo() {
     clearTimeout(vidT); vidFor = null; vgen++;
@@ -191,7 +195,7 @@ window.Play = (() => {
   };
 
   // ---------- "now playing" and downloads ----------
-  let steam = { running: null, downloads: [] }, nowT;
+  let steam = { running: null, ids: [], downloads: [] }, nowT;
   const dur = window.I18N.duration;
   // break reminder: time left in this session (see playtimer.js)
   const leftNote = () => {
@@ -223,7 +227,7 @@ window.Play = (() => {
   }
   function setSteamState(s) {
     const prevDl = steam.downloads.map(d => d.id).join();
-    steam = s && typeof s === 'object' ? { running: s.running || null, downloads: s.downloads || [], timer: s.timer || null } : { running: null, downloads: [] };
+    steam = s && typeof s === 'object' ? { running: s.running || null, ids: s.ids || [], downloads: s.downloads || [], timer: s.timer || null } : { running: null, ids: [], downloads: [] };
     if (!root) return;
     if (steam.running) stopVideo(); else scheduleVideo();
     // a download starting or finishing changes the shelf
@@ -431,6 +435,7 @@ window.Play = (() => {
       else { if (BIG) hover = true; scheduleVideo(); }
     });
     rollEl = q('#pRoll'); reelEl = q('#pReel'); rollResEl = q('#pRollRes');
+    if (!BIG) { q('#pNow').title = t('play.openScene'); q('#pNow').addEventListener('click', () => api.onNowClick?.()); }
     q('#pRollChips').addEventListener('click', e => {
       const b = e.target.closest('[data-rf]'); if (!b) return;
       rsel = +b.dataset.rf; renderRollChips(); roll();
@@ -455,6 +460,7 @@ window.Play = (() => {
       else if (act === 'downloads') window.desk.open('steam://nav/downloads');
       else if (act === 'news' && /^https?:/.test(a.dataset.url || '')) window.desk.open('steam://openurl/' + a.dataset.url);   // as in GAME: inside the Steam client
       else if (act === 'close') closeLib();
+      else if (act === 'bg' && cur) window.desk.setSettings({ background: isBg(cur) ? background.filter(i => i !== cur.id) : [...background, cur.id] });
       else if (act === 'store' && cur) window.desk.open(`steam://nav/games/details/${cur.id}`);
     });
     chipsEl.addEventListener('click', e => {
@@ -472,7 +478,7 @@ window.Play = (() => {
 
     window.addEventListener('resize', () => { if (active && fi >= 0) positionTrack(); });
     document.addEventListener('keydown', e => {
-      if (!active || q('#shell').classList.contains('collapsed')) return;
+      if (!active || q('#shell').classList.contains('collapsed') || document.body.classList.contains('scene-on')) return;
       const libOpen = libEl.classList.contains('on'), inSearch = document.activeElement === searchEl;
       if (rollEl.classList.contains('on')) {        // roulette on top: Esc closes, Enter plays, Space spins again
         if (e.key === 'Escape') closeRoll();
@@ -528,8 +534,9 @@ window.Play = (() => {
     else showHero(lib.games[0] || null);
     decorate();
   }
-  return {
+  const api = {
     update, setSteamState, setNews,
+    setBackground(ids) { background = Array.isArray(ids) ? ids : []; if (root) refreshHeroLive(); },
     // background video setting changed: drop the playing trailer, ask again with the new quality (or none)
     reloadTrailer() { if (!root) return; stopVideo(); scheduleVideo(); },
     // language switched: texts baked into the markup at build time, then everything visible
@@ -548,4 +555,5 @@ window.Play = (() => {
     hide() { active = false; setAccent(null); if (root) { root.hidden = true; closeLib(); stopVideo(); killPlayer(); } },
     count: () => lib.games.length,
   };
+  return api;
 })();

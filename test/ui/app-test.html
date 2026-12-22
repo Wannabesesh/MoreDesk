@@ -31,7 +31,7 @@ window.desk = {
   },
   settings: async () => pub, rescanSteam: async () => pub,
   onSettings: cb => { subs.settings = cb; }, onUpdateReady: cb => { subs.update = cb; },
-  onData() {}, onError() {}, onSteamState() {}, refresh() {}, open() {}, prefs() {}, collapse() {}, resetPosition() {}, fitWidth() {}, fullCalls: [], setFull(v) { this.fullCalls.push(v); subs.full && subs.full(v); }, onFull(cb) { subs.full = cb; },
+  onData() {}, onError() {}, onSteamState() {}, onScene(cb) { subs.scene = cb; }, sceneCalls: [], sceneNote(...a) { this.sceneCalls.push(['note', ...a]); }, sceneClose() { this.sceneCalls.push(['close']); }, refresh() {}, open() {}, prefs() {}, collapse() {}, resetPosition() {}, fitWidth() {}, fullCalls: [], setFull(v) { this.fullCalls.push(v); subs.full && subs.full(v); }, onFull(cb) { subs.full = cb; },
   resize() {}, quit() {}, installUpdate() {}, lower() { lowers++; }, onOpenSettings(cb) { openCb = cb; }, accent: async () => null, trailer: async () => null,
 };
 
@@ -172,6 +172,43 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
     const collapseExits = fc.at(-1) === false && !document.body.classList.contains('full');
     $('btnCollapse').click(); await wait(80);
     R.fillScreen = on && stays && off && collapseExits ? 'PASS' : 'FAIL on=' + on + ' stays=' + stays + ' off=' + off + ' collapse=' + collapseExits;
+  }
+
+  // second screen: scene, new achievement, minimize, credits with a note
+  {
+    const M = 60e3, now = Date.now(), g = LIBDATA.games[0], sc = $('scene'), sq = c => sc.querySelector(c), sent = window.desk.sceneCalls;
+    const ev = (name, ago) => ({ name, desc: 'd ' + name, icon: null, at: now - ago * M });
+    const st = (events, more = {}) => ({ id: g.id, since: now - 130 * M, end: null, name: g.name, hero: g.hero, logo: null, acc: '#ff4a4f', tone: '', note: 'near the boss',
+      ach: { total: 50, before: 10, events }, ...more });
+    const old = [ev('First', 100), ev('Close A', 40), ev('Close B', 39)];
+    R.sceneHiddenAtStart = sc.hidden ? 'PASS' : 'FAIL';
+    subs.scene(st(old)); await wait(300);
+    R.sceneShows = (!sc.hidden && sc.dataset.phase === 'play' && /2.*10/.test(sq('.sc-time').textContent) && sc.querySelectorAll('.sc-pin').length === 2
+      && sq('.sc-pin i').textContent === '2') ? 'PASS' : 'FAIL ' + sc.dataset.phase + ' ' + sq('.sc-time').textContent + ' pins=' + sc.querySelectorAll('.sc-pin').length;
+    subs.scene(st([...old, ev('<b>New</b>', 0)])); await wait(200);
+    const flashed = sc.dataset.phase === 'flash' && sq('.sc-ach b').textContent === '<b>New</b>' && sc.querySelectorAll('.sc-pin').length === 2;
+    await wait(6500);
+    R.sceneFlash = (flashed && sc.dataset.phase === 'play' && sc.querySelectorAll('.sc-pin').length === 3) ? 'PASS' : 'FAIL ' + flashed + ' ' + sc.dataset.phase;
+    sq('[data-sc=bg]').click(); await wait(50);
+    R.sceneMarksBackground = JSON.stringify(calls.at(-1)) === JSON.stringify({ background: [g.id] }) ? 'PASS' : 'FAIL ' + JSON.stringify(calls.at(-1));
+    sq('[data-sc=min]').click(); await wait(50);
+    subs.scene(st([...old, ev('x', 1), ev('While hidden', 0)])); await wait(100);
+    const min = sc.hidden && !document.body.classList.contains('scene-on');
+    Scene.reopen(); await wait(100);
+    R.sceneMinimize = (min && !sc.hidden && sc.dataset.phase === 'play') ? 'PASS' : 'FAIL ' + min;
+    sq('[data-sc=min]').click();
+    subs.scene(st(old, { end: now })); await wait(200);
+    R.sceneCredits = (!sc.hidden && sc.dataset.phase === 'credits' && /3/.test(sq('.sc-tally').textContent) && /13/.test(sq('.sc-tally').textContent)) ? 'PASS' : 'FAIL ' + sc.dataset.phase + sq('.sc-tally').textContent;
+    const inp = $('scStop'); inp.value = 'at the gate'; inp.focus();
+    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); await wait(100);
+    R.sceneTypingStays = !document.querySelector('.plib')?.classList.contains('on') ? 'PASS' : 'FAIL';
+    sq('.sc-end button').click(); await wait(50);
+    R.sceneNote = JSON.stringify(sent.at(-1)) === JSON.stringify(['note', g.id, 'at the gate']) ? 'PASS' : 'FAIL ' + JSON.stringify(sent);
+    subs.scene(null); await wait(100);
+    R.sceneLeaves = sc.hidden && !document.body.classList.contains('scene-on') ? 'PASS' : 'FAIL';
+    subs.scene(st([], { ach: null, end: now })); await wait(100);
+    R.sceneNoAchievements = !sc.hidden && !sq('.sc-tally').textContent ? 'PASS' : 'FAIL';
+    subs.scene(null); await wait(50);
   }
 
   // update ready: dot on the settings button and a restart button in About

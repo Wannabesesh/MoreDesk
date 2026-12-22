@@ -30,9 +30,9 @@ test('parseProgress: fully installed or truncated manifest gives null', () => {
 
 test('readState combines running id and downloads, survives a failing registry read', async () => {
   const r = await st.readState({ steam: 'C:/nonexistent-steam', running: async () => { throw new Error('no key'); }, cache: {} });
-  assert.deepStrictEqual(r, { running: null, downloads: [] });
-  const r2 = await st.readState({ steam: 'C:/nonexistent-steam', running: async () => 668580, cache: {} });
-  assert.deepStrictEqual(r2, { running: { id: 668580 }, downloads: [] });
+  assert.deepStrictEqual(r, { running: null, ids: [], downloads: [] });
+  const r2 = await st.readState({ steam: 'C:/nonexistent-steam', running: async () => 668580, runningIds: async () => [4643090, 668580], cache: {} });
+  assert.deepStrictEqual(r2, { running: { id: 668580 }, ids: [668580, 4643090], downloads: [] });
 });
 
 // fake file system: one library, manifests on demand

@@ -40,6 +40,10 @@ body.play .foot { position: relative; z-index: 2; }
 .phero h1 { font: 700 40px/1.05 var(--disp); letter-spacing: -.01em; text-shadow: 0 4px 30px rgba(0, 0, 0, .6); max-width: 430px; }
 .phero .meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
 .pp { padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, .09); backdrop-filter: blur(10px); color: #d6dae0; font-size: 12.5px; }
+button.pp.bg { cursor: pointer; transition: background .2s, color .2s; }
+button.pp.bg:hover { background: rgba(255, 255, 255, .18); color: #fff; }
+button.pp.bg.on { background: var(--acc-dim); color: var(--acc); }
+body:not(.big) .pnow.on { cursor: pointer; }
 .pp.ok { background: var(--acc-dim); color: var(--acc); }
 .pp.ok::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc);
   margin-right: 7px; box-shadow: 0 0 8px var(--acc); vertical-align: 1px; }

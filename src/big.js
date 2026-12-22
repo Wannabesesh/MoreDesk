@@ -18,6 +18,7 @@
   };
 
   window.I18N.setLang(init.settings.lang);
+  Play.setBackground(init.settings.background);
   const onSteam = st => { document.body.classList.toggle('ingame', !!st?.running); Play.setSteamState(st); };
   Play.update(init.cache.steamlib?.data);
   Play.setNews(init.cache.mygames?.data?.news);
@@ -31,6 +32,7 @@
   window.desk.onSettings(pub => {
     const before = window.I18N.lang();
     window.I18N.setLang(pub.settings.lang);
+    Play.setBackground(pub.settings.background);
     if (before !== pub.settings.lang) { statics(); Play.relang(); }
   });
   Play.show();
