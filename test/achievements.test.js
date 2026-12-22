@@ -16,7 +16,7 @@ const stats = t => kv({ cache: { crc: 1, 1: { data: (1 | 2 ** 31) | 0, Achieveme
 test('listAchievements: language with English fallback, bit 31, only plain icon names', () => {
   const l = listAchievements(schema, stats(2000), 5, 'russian');
   assert.deepStrictEqual(l.map(a => [a.name, a.at]), [['Раз', 1000e3], ['Two', 0], ['Три', 2000e3]]);
-  assert.match(l[0].icon, /^https:\/\/cdn\.cloudflare\.steamstatic\.com\/.*\/5\/a1\.jpg$/);
+  assert.match(l[0].icon, /^https:\/\/shared\.steamstatic\.com\/community_assets\/images\/apps\/5\/a1\.jpg$/);
   assert.strictEqual(l[2].icon, null);
 });
 

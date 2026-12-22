@@ -5,6 +5,7 @@
 window.Scene = (() => {
   const t = (k, v) => window.I18N.t(k, v), MIN = 60e3, H0 = 508, PAD = 40;
   const PIN_GAP = 54, LABEL_GAP = 122;         // closer achievements share one medal (labels in the credits alternate sides)
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
   const css = u => `url("${String(u).replace(/["\\\n]/g, encodeURIComponent)}")`;
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -36,6 +37,14 @@ window.Scene = (() => {
       else if (a === 'bg') window.desk.setSettings({ background: [...new Set([...(api.background || []), s.id])] });
     });
     q('.sc-end').addEventListener('submit', e => { e.preventDefault(); window.desk.sceneNote(s.id, q('#scStop').value); });
+    // an icon that does not load: try the older address once, then a plain medal in the accent color, never a broken picture
+    root.addEventListener('error', e => {
+      const im = e.target;
+      if (im.tagName !== 'IMG' || !im.closest('.sc-pin,.sc-ach')) return;
+      const old = im.src.replace('shared.steamstatic.com/community_assets/images', 'cdn.cloudflare.steamstatic.com/steamcommunity/public/images');
+      if (old !== im.src) im.src = old;
+      else { im.className = 'none'; im.src = BLANK; }
+    }, true);
     // the launcher under the scene listens on document: keys typed here are not for it
     root.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { if (s?.end) window.desk.sceneClose(); else minimize(); } });
     window.addEventListener('resize', () => { if (on()) { fit(); draw(); } });
@@ -65,7 +74,7 @@ window.Scene = (() => {
     return out;
   }
   const html = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; } };
-  const pic = e => e.icon ? `<img src="${esc(e.icon)}" alt="">` : '<img class="none" alt="">';
+  const pic = e => e.icon ? `<img src="${esc(e.icon)}" alt="">` : `<img class="none" src="${BLANK}" alt="">`;
   function draw() {
     if (!s) return;
     const end = !!s.end, m = mins(now());
@@ -111,7 +120,7 @@ window.Scene = (() => {
     try {
       while (my === gen && s && !s.end && shown < events().length) {
         const list = events(), e = list.at(-1), n = list.length - shown - 1;
-        const im = q('.sc-ach img'); im.className = e.icon ? '' : 'none'; if (e.icon) im.src = e.icon; else im.removeAttribute('src');
+        const im = q('.sc-ach img'); im.className = e.icon ? '' : 'none'; im.src = e.icon || BLANK;
         q('.sc-ach b').textContent = e.name;
         q('.sc-ach p').textContent = n ? t('scene.moreAch', { n }) : e.desc;
         const upTo = list.length;

@@ -189,6 +189,9 @@ const errors = []; window.addEventListener('error', e => errors.push(e.message))
     const flashed = sc.dataset.phase === 'flash' && sq('.sc-ach b').textContent === '<b>New</b>' && sc.querySelectorAll('.sc-pin').length === 2;
     await wait(6500);
     R.sceneFlash = (flashed && sc.dataset.phase === 'play' && sc.querySelectorAll('.sc-pin').length === 3) ? 'PASS' : 'FAIL ' + flashed + ' ' + sc.dataset.phase;
+    subs.scene(st([{ ...old[0], icon: 'file:///C:/no/such.jpg' }])); await wait(400);
+    const pi = sq('.sc-pin img');
+    R.sceneIconFallback = (pi && pi.className === 'none' && pi.complete && pi.naturalWidth === 1) ? 'PASS' : 'FAIL ' + (pi && pi.outerHTML.slice(0, 80));
     sq('[data-sc=bg]').click(); await wait(50);
     R.sceneMarksBackground = JSON.stringify(calls.at(-1)) === JSON.stringify({ background: [g.id] }) ? 'PASS' : 'FAIL ' + JSON.stringify(calls.at(-1));
     sq('[data-sc=min]').click(); await wait(50);

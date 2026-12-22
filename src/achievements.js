@@ -27,7 +27,8 @@ function parseBinaryKV(b) {
   return obj(true);
 }
 
-const ICON = (app, f) => /^[\w-]+\.(jpg|png)$/i.test(f || '') ? `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${app}/${f}` : null;
+// new games have their icons only here, not under the older steamcommunity/public/images
+const ICON = (app, f) => /^[\w-]+\.(jpg|png)$/i.test(f || '') ? `https://shared.steamstatic.com/community_assets/images/apps/${app}/${f}` : null;
 
 // every achievement of the game: [{ name, desc, icon, at }], at = unlock time in ms, 0 = locked
 function listAchievements(schemaBuf, statsBuf, app, lang = 'english') {
