@@ -154,8 +154,8 @@ window.Play = (() => {
 
   function launchBtn(g, act = 'launch') {
     if (needsDownload(g)) return `<button class="pbtn install" data-act="downloads">${DL_ICO}${dlLabel(dlOf(g))}</button>`;
-    // Steam runs one game at a time: while any game is running, nothing else (or the same game again) launches
-    if (g.inst && steam.running) return `<button class="pbtn busy" data-act="${act}" disabled>${isRun(g) ? t('play.inGame') : t('play.busy')}</button>`;
+    // only the running game itself is blocked: Steam happily runs several (a desktop companion next to a real game)
+    if (g.inst && isRun(g)) return `<button class="pbtn busy" data-act="${act}" disabled>${t('play.inGame')}</button>`;
     return `<button class="pbtn ${g.inst ? '' : 'install'}" data-act="${act}">${g.inst ? PLAY_ICO + t('play.play') : DL_ICO + t('play.install')}</button>`;
   }
   // live parts of the hero (pills and button), without restarting animations or the trailer
@@ -378,7 +378,7 @@ window.Play = (() => {
   // ---------- launch ----------
   function launch(g) {
     if (!g || launching) return;              // a held Enter or a double click launches once
-    if (g.inst && steam.running) return;      // a game is already running (see launchBtn)
+    if (g.inst && isRun(g)) return;           // this very game is already running (see launchBtn)
     if (needsDownload(g)) { window.desk.open('steam://nav/downloads'); return; }   // still downloading: nothing to launch
     launching = true;
     if (rollEl && rollEl.classList.contains('on')) closeRoll(true);

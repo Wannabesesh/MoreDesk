@@ -169,9 +169,11 @@ R.launchNoTrailer = (tcalls===c2 && !vv.getAttribute('src')) ? 'PASS':'FAIL call
   document.querySelector('.pcard[data-id="'+other.id+'"]').click(); await wait(300); opens=[];
   const b2=document.querySelector('#pHero [data-act=launch]');
   b2?.click(); key('Enter'); await wait(900);
-  R.noOtherLaunchWhileRunning = (b2 && b2.disabled && /Уже идёт игра/.test(b2.textContent) && opens.length===0) ? 'PASS':'FAIL '+(b2&&b2.textContent)+' opens='+opens.join();
+  R.otherLaunchesWhileRunning = (b2 && !b2.disabled && /Играть/.test(b2.textContent) && opens.join()==='steam://rungameid/'+other.id) ? 'PASS':'FAIL '+(b2&&b2.textContent)+' opens='+opens.join();
+  await wait(3000); document.querySelector('.pcard[data-id="'+runG.id+'"]').click(); await wait(300);
+  const b3=document.querySelector('#pHero [data-act=launch]'), wasBusy=b3.disabled;
   Play.setSteamState({running:null,downloads:[]}); await wait(300);
-  R.playBackAfterGame = (!b2.disabled && /Играть/.test(b2.textContent)) ? 'PASS':'FAIL '+b2.textContent;
+  R.playBackAfterGame = (wasBusy && !b3.disabled && /Играть/.test(b3.textContent)) ? 'PASS':'FAIL '+b3.textContent;
 }
 // language switch: the launcher re-renders in English without a rebuild
 {
